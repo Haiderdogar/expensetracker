@@ -11,10 +11,6 @@ import 'app_shell/app_shell_providers.dart';
 import 'app_shell/app_shell_bottom_navigation.dart';
 import 'app_shell/app_shell_drawer.dart';
 import 'app_shell/app_shell_navigation_body.dart';
-import 'budgets/budgets_screen.dart';
-import 'budgets/widgets/budgets_add_button.dart';
-import 'dashboard/widgets/dashboard_add_transaction_button.dart';
-import 'transactions/widgets/transactions_add_button.dart';
 
 /// The application chrome. Owns the sync-on-resume lifecycle hook.
 ///
@@ -132,23 +128,12 @@ class _AppShellScaffold extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final selectedTab = ref.watch(appShellNavigationIndexProvider);
-
     return Scaffold(
       key: appShellScaffoldKey,
       drawer: const AppShellDrawer(),
       body: const AppShellNavigationBody(),
       extendBody: true,
       bottomNavigationBar: const AppShellBottomNavigation(),
-      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-      floatingActionButton: switch (selectedTab) {
-        0 => const DashboardAddTransactionButton(),
-        1 => const TransactionsAddButton(),
-        3 => BudgetsAddButton(
-          onPressed: () => BudgetsScreen.showAddBudget(context),
-        ),
-        _ => null,
-      },
     );
   }
 }

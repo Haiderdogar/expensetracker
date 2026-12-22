@@ -1,25 +1,27 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_strings.dart';
 import '../../../core/utils/category_utils.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../features/wallet_currency/providers/wallet_provider.dart';
 import '../../../models/category_model.dart';
 import '../../../models/transaction_model.dart';
 import '../../../providers/auth_provider.dart';
+import '../../../providers/budget_provider.dart';
 import '../../../providers/category_provider.dart';
 import '../../../providers/transaction_provider.dart';
-import '../../../features/wallet_currency/providers/wallet_provider.dart';
 import '../../../widgets/custom_button.dart';
 import '../../../widgets/custom_text_field.dart';
+import '../../../widgets/expensee_motion.dart';
 import '../transactions_ui_providers.dart';
 
 final _amountInputFormatter = TextInputFormatter.withFunction((
   oldValue,
   newValue,
 ) {
-  return RegExp(r'^-?\d*\.?\d{0,2}$').hasMatch(newValue.text)
+  return RegExp(r'^\d*\.?\d{0,2}$').hasMatch(newValue.text)
       ? newValue
       : oldValue;
 });
@@ -36,67 +38,100 @@ class TransactionForm extends ConsumerWidget {
     return Form(
       key: _formKey,
       child: ListView(
-        padding: const EdgeInsets.all(10),
+        padding: EdgeInsets.fromLTRB(
+          18,
+          10,
+          18,
+          20 + MediaQuery.viewPaddingOf(context).bottom,
+        ),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        // Keep all fields mounted as the keyboard resizes the viewport.
         children: [
-          // Only allow switching type when creating a new transaction.
-          // When editing, the type is locked to the original transaction type.
-          if (transaction == null) ...[
-            _TypeSelector(
-              draft: draft,
-              onChanged: (type) => _changeType(ref, draft, type),
-            ),
-            const SizedBox(height: 5),
-          ],
-          _CategorySelector(transaction: transaction, draft: draft),
-          const SizedBox(height: 8),
-          _TitleField(transaction: transaction, draft: draft),
-          const SizedBox(height: 5),
-          // Key on amount ensures the field rebuilds with the correct
-          // per-tab initialValue whenever the user switches expense/income.
-          CustomTextField(
-            key: ValueKey('amount_${draft.type}'),
-            initialValue: draft.amount,
-            label: AppStrings.amount,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [_amountInputFormatter],
-            prefix: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-              child: Text(ref.watch(currencySymbolProvider).value ?? '\$'),
-            ),
-            validator: (value) {
-              if (value == null || value.isEmpty) return 'Required';
-              if (!RegExp(r'^-?\d*\.?\d{0,2}$').hasMatch(value)) {
-                return 'Use no more than 2 decimal places';
-              }
-              if (double.tryParse(value) == null) return 'Invalid amount';
-              return null;
-            },
-            onChanged: (value) =>
-                _updateDraft(ref, draft.copyWith(amount: value)),
-          ),
-          CustomTextField(
-            initialValue: draft.note,
-            label: AppStrings.note,
-            hint: draft.type == 'income'
-                ? 'Add details of your income'
-                : 'Add details of your expense',
-            maxLines: 3,
-            onChanged: (value) =>
-                _updateDraft(ref, draft.copyWith(note: value)),
-          ),
-          //          const SizedBox(height: 8),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text('${AppStrings.date} & Time'),
-            subtitle: Text(Formatters.dateTime(draft.date)),
-            trailing: const Icon(Icons.calendar_today),
-            onTap: () => _pickDateTime(context, ref, draft),
-          ),
-          const SizedBox(height: 24),
-          CustomButton(
-            label: AppStrings.save,
-            isLoading: draft.isSaving,
-            onPressed: () => _save(context, ref, draft),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Only allow switching type when creating a new transaction.
+              // When editing, the type is locked to the original transaction type.
+              if (transaction == null) ...[
+                _TypeSelector(
+                  draft: draft,
+                  onChanged: (type) => _changeType(ref, draft, type),
+                ),
+                const SizedBox(height: 5),
+              ],
+              const SizedBox(height: 12),
+              // Key on amount ensures the field rebuilds with the correct
+              // per-tab initialValue whenever the user switches expense/income.
+              CustomTextField(
+                key: ValueKey('amount_${draft.type}'),
+                initialValue: draft.amount,
+                label: AppStrings.amount,
+                inputStyle: const TextStyle(
+                  fontSize: 30,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -.9,
+                ),
+                hint: '0.00',
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                inputFormatters: [_amountInputFormatter],
+                prefix: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 12,
+                  ),
+                  child: Text(ref.watch(currencySymbolProvider).value ?? '\$'),
+                ),
+                validator: (value) {
+                  if (value == null || value.isEmpty) return 'Required';
+                  if (!RegExp(r'^\d*\.?\d{0,2}$').hasMatch(value)) {
+                    return 'Use no more than 2 decimal places';
+                  }
+                  final parsed = double.tryParse(value);
+                  if (parsed == null || !parsed.isFinite || parsed <= 0) {
+                    return 'Enter an amount above zero';
+                  }
+                  return null;
+                },
+                onChanged: (value) =>
+                    _updateDraft(ref, draft.copyWith(amount: value)),
+              ),
+              const SizedBox(height: 6),
+              _CategorySelector(transaction: transaction, draft: draft),
+              if (draft.type == 'expense' && draft.categoryId != null)
+                _BudgetHint(transaction: transaction, draft: draft),
+              const SizedBox(height: 15),
+              _TitleField(transaction: transaction, draft: draft),
+              const SizedBox(height: 14),
+              CustomTextField(
+                initialValue: draft.note,
+                label: AppStrings.note,
+                hint: draft.type == 'income'
+                    ? 'Add details of your income'
+                    : 'Add details of your expense',
+                maxLines: 2,
+                onChanged: (value) =>
+                    _updateDraft(ref, draft.copyWith(note: value)),
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text('${AppStrings.date} & Time'),
+                subtitle: Text(Formatters.dateTime(draft.date)),
+                trailing: const Icon(Icons.calendar_today),
+                onTap: () => _pickDateTime(context, ref, draft),
+              ),
+              const SizedBox(height: 12),
+              CustomButton(
+                label: AppStrings.save,
+                isLoading: draft.isSaving,
+                onPressed: () => _save(
+                  context,
+                  ref,
+                  ref.read(transactionFormProvider(transaction)),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -149,20 +184,30 @@ class TransactionForm extends ConsumerWidget {
     WidgetRef ref,
     TransactionFormDraft draft,
   ) async {
-    if (!_formKey.currentState!.validate()) return;
+    if (draft.isSaving || !_formKey.currentState!.validate()) return;
     if (draft.categoryId == null) {
       _showMessage(context, 'Select category');
       return;
     }
-    if (draft.title == null || draft.title!.trim().isEmpty) {
-      _showMessage(context, 'Enter a title');
+    final name = ref
+        .read(categoriesProvider)
+        .value
+        ?.where((category) => category.id == draft.categoryId)
+        .firstOrNull
+        ?.name;
+    final title = draft.title?.trim() ?? '';
+    final savedTitle = title.isEmpty
+        ? (name ?? (draft.type == 'expense' ? 'Expense' : 'Income'))
+        : title;
+    final amount = double.tryParse(draft.amount);
+    if (amount == null || !amount.isFinite || amount <= 0) {
+      _showMessage(context, 'Enter an amount above zero');
       return;
     }
     _updateDraft(ref, draft.copyWith(isSaving: true));
     try {
-      String? walletId = ref.read(selectedWalletIdProvider);
-      final wallets = ref.read(walletsProvider).value ?? [];
-      walletId ??= wallets.isEmpty ? null : wallets.first.id;
+      final walletId =
+          transaction?.walletId ?? ref.read(activeWalletIdProvider);
       if (walletId == null) {
         if (context.mounted) _showMessage(context, 'Create a wallet first');
         return;
@@ -170,8 +215,8 @@ class TransactionForm extends ConsumerWidget {
       final notifier = ref.read(transactionsProvider.notifier);
       if (transaction == null) {
         await notifier.create(
-          title: draft.title!.trim(),
-          amount: double.parse(draft.amount),
+          title: savedTitle,
+          amount: amount,
           type: draft.type,
           categoryId: draft.categoryId!,
           walletId: walletId,
@@ -181,12 +226,12 @@ class TransactionForm extends ConsumerWidget {
       } else {
         await notifier.updateTransaction(
           transaction!.copyWith(
-            title: draft.title!.trim(),
-            amount: double.parse(draft.amount),
+            title: savedTitle,
+            amount: amount,
             type: draft.type,
             categoryId: draft.categoryId,
             date: draft.date.toIso8601String(),
-            note: draft.note.trim().isEmpty ? null : draft.note.trim(),
+            note: draft.note.trim(),
           ),
         );
       }
@@ -216,6 +261,15 @@ class _TypeSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SegmentedButton<String>(
+      showSelectedIcon: false,
+      style: SegmentedButton.styleFrom(
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        selectedBackgroundColor: Theme.of(context).colorScheme.primary,
+        selectedForegroundColor: Theme.of(context).colorScheme.onPrimary,
+        side: BorderSide.none,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+        minimumSize: const Size(0, 48),
+      ),
       segments: const [
         ButtonSegment(value: 'expense', label: Text('Expense')),
         ButtonSegment(value: 'income', label: Text('Income')),
@@ -252,11 +306,12 @@ class _CategorySelector extends ConsumerWidget {
             TextButton.icon(
               onPressed: () => _addCategory(context, ref),
               icon: const Icon(Icons.add_rounded, size: 16),
-              label: const Text('Add Category'),
+              label: const Text('New'),
               style: TextButton.styleFrom(
                 visualDensity: VisualDensity.compact,
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 textStyle: const TextStyle(
+                  fontFamily: 'Jakarta',
                   fontWeight: FontWeight.w600,
                   fontSize: 13,
                 ),
@@ -281,103 +336,87 @@ class _CategorySelector extends ConsumerWidget {
                 )
                 .toList();
             final sorted = _sortCategories(visible, transactions);
-            CategoryModel? selectedCategory;
-            for (final category in sorted) {
-              if (category.id == draft.categoryId) {
-                selectedCategory = category;
-                break;
-              }
+            if (sorted.isEmpty) {
+              return const Text('Create a category to get started.');
+            }
+            final selected = sorted
+                .where((c) => c.id == draft.categoryId)
+                .firstOrNull;
+            final shortList = sorted.take(3).toList();
+            if (selected != null && !shortList.contains(selected)) {
+              shortList.last = selected;
+            }
+            void choose(CategoryModel category) {
+              ref
+                  .read(transactionFormProvider(transaction).notifier)
+                  .state = ref
+                  .read(transactionFormProvider(transaction))
+                  .selectCategory(category.id);
             }
 
-            return InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: sorted.isEmpty
-                  ? null
-                  : () async {
-                      final category =
-                          await showModalBottomSheet<CategoryModel>(
-                            context: context,
-                            isScrollControlled: true,
-                            backgroundColor: Colors.transparent,
-                            builder: (context) => _CategoryPickerSheet(
-                              categories: sorted,
-                              type: draft.type,
-                              selectedCategoryId: selectedCategory?.id,
-                            ),
-                          );
-                      if (category != null && context.mounted) {
-                        ref
-                            .read(transactionFormProvider(transaction).notifier)
-                            .state = draft.selectCategory(
-                          category.id,
-                        );
-                      }
-                    },
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 68),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: Theme.of(context).colorScheme.outlineVariant,
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final category in shortList)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: _CategoryChoiceTile(
+                        category: category,
+                        isSelected: category.id == draft.categoryId,
+                        onTap: () => choose(category),
+                      ),
+                    ),
                   ),
-                ),
-                child: Row(
-                  children: [
-                    if (selectedCategory case final selected?)
-                      _CategoryIcon(category: selected, size: 42)
-                    else
-                      Container(
-                        width: 42,
-                        height: 42,
-                        decoration: BoxDecoration(
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.primary.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(13),
-                        ),
-                        child: Icon(
-                          Icons.grid_view_rounded,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                      ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            selectedCategory?.name ?? 'Choose a category',
-                            style: Theme.of(context).textTheme.titleSmall
-                                ?.copyWith(fontWeight: FontWeight.w700),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            selectedCategory == null
-                                ? 'Tap to browse ${sorted.length} categories'
-                                : 'Tap to change category',
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onSurfaceVariant,
+                if (sorted.length > 3)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: Material(
+                        color: Theme.of(context).colorScheme.surface,
+                        borderRadius: BorderRadius.circular(16),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(16),
+                          onTap: () async {
+                            final result =
+                                await showModalBottomSheet<CategoryModel>(
+                                  context: context,
+                                  isScrollControlled: true,
+                                  backgroundColor: Colors.transparent,
+                                  builder: (_) => _CategoryPickerSheet(
+                                    categories: sorted,
+                                    type: draft.type,
+                                    selectedCategoryId: selected?.id,
+                                  ),
+                                );
+                            if (result != null && context.mounted) {
+                              choose(result);
+                            }
+                          },
+                          child: const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 9),
+                            child: Column(
+                              children: [
+                                SizedBox(
+                                  height: 34,
+                                  child: Icon(Icons.grid_view_rounded),
                                 ),
+                                SizedBox(height: 5),
+                                Text(
+                                  'More',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ],
+                        ),
                       ),
                     ),
-                    Icon(
-                      Icons.expand_more_rounded,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ],
-                ),
-              ),
+                  ),
+              ],
             );
           },
         ),
@@ -523,14 +562,15 @@ class _CategoryPickerSheet extends StatelessWidget {
                 builder: (context, constraints) {
                   final crossAxisCount = (constraints.maxWidth / 96)
                       .floor()
-                      .clamp(4, 8);
+                      .clamp(2, 8);
                   return GridView.builder(
                     padding: const EdgeInsets.fromLTRB(14, 0, 14, 24),
                     gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: crossAxisCount,
                       mainAxisSpacing: 8,
                       crossAxisSpacing: 8,
-                      childAspectRatio: 0.84,
+                      mainAxisExtent:
+                          70 + MediaQuery.textScalerOf(context).scale(22),
                     ),
                     itemCount: categories.length,
                     itemBuilder: (context, index) {
@@ -576,7 +616,8 @@ class _CategoryChoiceTile extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(15),
         onTap: onTap,
-        child: Container(
+        child: AnimatedContainer(
+          duration: motionTime(context, 180),
           padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 7),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(15),
@@ -707,14 +748,68 @@ class _TitleField extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return CustomTextField(
+      key: ValueKey('title_${draft.type}'),
       initialValue: draft.title ?? '',
       label: AppStrings.title,
-      hint: 'What was this transaction for?',
-      validator: (value) =>
-          value == null || value.trim().isEmpty ? 'Required' : null,
+      hint: 'Optional · defaults to the category',
       onChanged: (value) =>
           ref.read(transactionFormProvider(transaction).notifier).state = draft
               .copyWith(title: value),
+    );
+  }
+}
+
+/// Preview only. Editing an expense replaces the existing contribution
+/// if it belongs to this category and month.
+class _BudgetHint extends ConsumerWidget {
+  const _BudgetHint({required this.transaction, required this.draft});
+  final TransactionModel? transaction;
+  final TransactionFormDraft draft;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final date = draft.date;
+    final month = DateTime(date.year, date.month);
+    final amount = double.tryParse(draft.amount);
+    if (amount == null || !amount.isFinite || amount <= 0) {
+      return const SizedBox.shrink();
+    }
+    final old = transaction;
+    final replaces =
+        old != null &&
+        old.isExpense &&
+        old.categoryId == draft.categoryId &&
+        Formatters.monthYear(DateTime.parse(old.date)) ==
+            Formatters.monthYear(month);
+    if (replaces && old.amount == amount) return const SizedBox.shrink();
+    final budgets = ref.watch(monthBudgetProgressProvider(month)).value;
+    final item = budgets
+        ?.where((b) => b.budget.categoryId == draft.categoryId)
+        .firstOrNull;
+    if (item == null) return const SizedBox.shrink();
+    // Round to the same precision as the form before deciding over/under.
+    final left =
+        ((item.remaining - amount + (replaces ? old.amount : 0)) * 100)
+            .round() /
+        100;
+    final scheme = Theme.of(context).colorScheme;
+    final color = left < 0 ? scheme.error : scheme.primary;
+    final symbol = ref.watch(currencySymbolProvider).value ?? r'$';
+    return AnimatedContainer(
+      duration: motionTime(context, 220),
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: .09),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Text(
+        'After saving · ${item.categoryName} · ${Formatters.dashboardCurrency(left.abs(), symbol: symbol)} ${left < 0 ? "over budget" : "left"}',
+        style: TextStyle(
+          color: color,
+          fontWeight: FontWeight.w700,
+          fontSize: 12,
+        ),
+      ),
     );
   }
 }

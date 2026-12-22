@@ -1,3 +1,4 @@
+import '../../widgets/expensee_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -28,6 +29,7 @@ class AddTransactionScreen extends StatelessWidget {
         : null;
     return Scaffold(
       appBar: AppBar(
+        centerTitle: true,
         title: Text(
           isEditing
               ? 'Edit ${_capitalize(transaction!.type)}'
@@ -44,7 +46,7 @@ class AddTransactionScreen extends StatelessWidget {
             ?initialTypeBinder,
             if (!isEditing && constraints.maxHeight >= _minimumBodyHeightWithAd)
               const AppBannerAd(),
-            Expanded(child: form),
+            Expanded(child: MotionEntrance(child: form)),
           ],
         ),
       ),

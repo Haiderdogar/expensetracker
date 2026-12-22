@@ -8,6 +8,8 @@ class BudgetsAddButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return FloatingActionButton(
+      tooltip: 'Add budget',
+      elevation: 0,
       heroTag: 'fab_budgets',
       onPressed: onPressed,
       child: const Icon(Icons.add),

@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_strings.dart';
-
 class AnalyticsTimeRangeFilter extends StatelessWidget {
   const AnalyticsTimeRangeFilter({
     super.key,
@@ -15,11 +13,11 @@ class AnalyticsTimeRangeFilter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const ranges = [
-      (AppStrings.day, 'day'),
-      (AppStrings.week, 'week'),
-      (AppStrings.month, 'month'),
-      (AppStrings.threeMonths, 'quarter'),
-      (AppStrings.customRange, 'custom'),
+      ('Today', 'day'),
+      ('7 days', 'week'),
+      ('30 days', 'month'),
+      ('90 days', 'quarter'),
+      ('Custom', 'custom'),
     ];
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -27,8 +25,14 @@ class AnalyticsTimeRangeFilter extends StatelessWidget {
         children: ranges
             .map(
               (range) => Padding(
-                padding: const EdgeInsets.only(right: 8),
+                padding: const EdgeInsets.only(right: 5),
                 child: ChoiceChip(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 8,
+                  ),
+                  labelPadding: const EdgeInsets.symmetric(horizontal: 3),
+                  showCheckmark: false,
                   label: Text(range.$1),
                   selected: selected == range.$2,
                   onSelected: (_) => onChanged(range.$2),

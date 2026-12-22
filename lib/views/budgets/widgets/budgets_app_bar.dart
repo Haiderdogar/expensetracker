@@ -32,7 +32,7 @@ class _BudgetsRefreshButton extends ConsumerWidget {
     return IconButton(
       icon: const Icon(Icons.refresh),
       tooltip: 'Refresh',
-      onPressed: () => ref.invalidate(currentMonthBudgetProgressProvider),
+      onPressed: () => ref.invalidate(budgetsProvider),
     );
   }
 }

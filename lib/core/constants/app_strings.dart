@@ -1,8 +1,8 @@
 abstract final class AppStrings {
   static const String appName = 'Expensee';
   static const String dashboard = 'Dashboard';
-  static const String transactions = 'Transactions';
-  static const String analytics = 'Analytics';
+  static const String transactions = 'Activity';
+  static const String analytics = 'Insights';
   static const String budgets = 'Budgets';
   static const String settings = 'Settings';
   static const String notes = 'Notes';
@@ -30,8 +30,10 @@ abstract final class AppStrings {
   static const String unlockWithFace = 'Unlock with Face';
   static const String pinCooldown =
       'Too many attempts. Try again in 30 seconds.';
-  static const String pinRecoveryInProgress = 'Verifying your device and account...';
-  static const String pinRecoverySuccess = 'PIN reset verified. Create a new PIN.';
+  static const String pinRecoveryInProgress =
+      'Verifying your device and account...';
+  static const String pinRecoverySuccess =
+      'PIN reset verified. Create a new PIN.';
   static const String pinRecoveryDeviceFailed =
       'Device verification was cancelled or failed.';
   static const String pinRecoveryGoogleFailed =
@@ -52,20 +54,20 @@ abstract final class AppStrings {
   static const String enablePinLock = 'Enable PIN lock';
 
   static const String welcome = 'Welcome!';
-  static const String introTrackTitle = 'Track your expenses';
+  static const String introTrackTitle = 'Track your money';
   static const String introTrackBody =
-      'All your spends, bills, credit card, savings and other expenses in one place';
+      'Record income and expenses in seconds, even when you’re offline.';
   static const String introTrackPointOne = 'Add income or expenses in seconds';
   static const String introTrackPointTwo = 'Keep every payment easy to find';
   static const String introBudgetTitle = 'Set your budget';
   static const String introBudgetBody =
-      'Set your daily, weekly, monthly and yearly budgets and track them as you go.';
+      'Choose monthly limits for food, travel and more. See what’s left as you spend.';
   static const String introBudgetPointOne = 'See what is left before you spend';
   static const String introBudgetPointTwo =
       'Adjust budgets whenever life changes';
-  static const String introInsightsTitle = 'Manage your finances';
+  static const String introInsightsTitle = 'See where it goes';
   static const String introInsightsBody =
-      'Set and track your saving goals very easily';
+      'Explore spending by category and see how your habits change over time.';
   static const String introInsightsPointOne =
       'Compare income, expenses, and balance';
   static const String introInsightsPointTwo =

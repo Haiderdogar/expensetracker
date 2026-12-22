@@ -5,12 +5,12 @@ import 'package:intl/intl.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/category_utils.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../features/wallet_currency/providers/wallet_provider.dart';
 import '../../../models/category_model.dart';
 import '../../../models/transaction_model.dart';
 import '../../../models/wallet_model.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/category_provider.dart';
-import '../../../features/wallet_currency/providers/wallet_provider.dart';
 
 class TransactionTile extends ConsumerWidget {
   const TransactionTile({
@@ -19,12 +19,13 @@ class TransactionTile extends ConsumerWidget {
     this.onTap,
     this.onDelete,
     this.showWalletName = true,
+    this.hideAmount = false,
   });
 
   final TransactionModel transaction;
   final VoidCallback? onTap;
   final VoidCallback? onDelete;
-  final bool showWalletName;
+  final bool showWalletName, hideAmount;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -48,124 +49,70 @@ class TransactionTile extends ConsumerWidget {
     final dateTime = DateTime.tryParse(transaction.date);
     final timeStr = dateTime != null ? DateFormat.jm().format(dateTime) : '';
 
-    final tileContent = Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: scheme.outlineVariant.withValues(alpha: 0.3),
-        ),
-      ),
+    final income = transaction.isIncome;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final subtitle = [
+      if (category != null &&
+          transaction.title.isNotEmpty &&
+          category.name != transaction.title)
+        category.name,
+      if (wallet != null) wallet.name,
+      if (timeStr.isNotEmpty) timeStr,
+    ].join(' · ');
+    final tileContent = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
       child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(16),
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(17),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 13),
             child: Row(
               children: [
-                // ── Category Icon Squircle ─────────────────────────────────
                 Container(
-                  width: 44,
-                  height: 44,
+                  width: 43,
+                  height: 43,
                   decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(13),
+                    color: color.withValues(alpha: .13),
+                    borderRadius: BorderRadius.circular(14),
                   ),
-                  child: Center(
-                    child: Icon(icon, color: color, size: 22),
-                  ),
+                  child: Icon(icon, color: color, size: 21),
                 ),
-                const SizedBox(width: 14),
-
-                // ── Title / Category / Wallet info ─────────────────────────
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
                         transaction.title.isNotEmpty
                             ? transaction.title
-                            : (category?.name ?? 'Transaction'),
+                            : category?.name ?? 'Transaction',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: scheme.onSurface,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 3),
                       Row(
                         children: [
-                          if (category != null &&
-                              transaction.title.isNotEmpty) ...[
-                            Flexible(
-                              child: Text(
-                                category.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ),
+                          Flexible(
+                            child: Text(
+                              subtitle,
+                              style: Theme.of(context).textTheme.bodySmall,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            const SizedBox(width: 6),
-                            Container(
-                              width: 3,
-                              height: 3,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: scheme.onSurfaceVariant
-                                    .withValues(alpha: 0.5),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                          ],
-                          if (wallet != null) ...[
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 1.5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: scheme.surfaceContainerHighest
-                                    .withValues(alpha: 0.7),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.account_balance_wallet_outlined,
-                                    size: 10,
-                                    color: scheme.onSurfaceVariant,
-                                  ),
-                                  const SizedBox(width: 3),
-                                  Text(
-                                    wallet.name,
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w600,
-                                      color: scheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
+                          ),
                           if (transaction.note?.trim().isNotEmpty == true) ...[
-                            const SizedBox(width: 6),
+                            const SizedBox(width: 3),
                             Icon(
                               Icons.notes_rounded,
-                              size: 13,
-                              color: scheme.onSurfaceVariant
-                                  .withValues(alpha: 0.6),
+                              color: scheme.onSurfaceVariant,
+                              size: 14,
                             ),
                           ],
                         ],
@@ -173,36 +120,28 @@ class TransactionTile extends ConsumerWidget {
                     ],
                   ),
                 ),
-
-                const SizedBox(width: 12),
-
-                // ── Amount & Time ──────────────────────────────────────────
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      '${transaction.isIncome ? '+' : '-'}${Formatters.dashboardCurrency(transaction.amount, symbol: symbol)}',
+                const SizedBox(width: 8),
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: MediaQuery.sizeOf(context).width * .34,
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      hideAmount
+                          ? '••••'
+                          : '${income ? "+" : "-"}${Formatters.dashboardCurrency(transaction.amount, symbol: symbol)}',
                       style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: transaction.isIncome
-                            ? AppColors.incomeGreen
-                            : AppColors.expenseRed,
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w800,
+                        color: income
+                            ? (dark
+                                  ? const Color(0xff70e9c6)
+                                  : const Color(0xff007856))
+                            : scheme.onSurface,
                       ),
                     ),
-                    if (timeStr.isNotEmpty) ...[
-                      const SizedBox(height: 3),
-                      Text(
-                        timeStr,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                          color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
-                        ),
-                      ),
-                    ],
-                  ],
+                  ),
                 ),
               ],
             ),
@@ -210,7 +149,6 @@ class TransactionTile extends ConsumerWidget {
         ),
       ),
     );
-
     if (onDelete != null) {
       return Dismissible(
         key: Key('tx_${transaction.id}'),
@@ -276,7 +214,9 @@ class TransactionTile extends ConsumerWidget {
 }
 
 CategoryModel? _categoryFor(
-    List<CategoryModel>? categories, String categoryId) {
+  List<CategoryModel>? categories,
+  String categoryId,
+) {
   if (categories == null) return null;
   for (final category in categories) {
     if (category.id == categoryId) return category;

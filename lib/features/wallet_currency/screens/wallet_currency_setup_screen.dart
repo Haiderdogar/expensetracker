@@ -1,8 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:expensetracker/core/constants/app_strings.dart';
 import 'package:expensetracker/core/router/app_router.dart';
 import 'package:expensetracker/core/utils/app_currency_picker.dart';
@@ -13,7 +10,11 @@ import 'package:expensetracker/features/wallet_currency/providers/wallet_setup_p
 import 'package:expensetracker/providers/database_provider.dart';
 import 'package:expensetracker/widgets/custom_button.dart';
 import 'package:expensetracker/widgets/custom_text_field.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
+import '../../../widgets/expensee_motion.dart';
 
 /// Account setup shown after login. This is deliberately separate from the
 /// introductory onboarding carousel shown on first launch.
@@ -66,12 +67,9 @@ class _WelcomeArtwork extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Image.asset(
-        'assets/icon.png',
-        width: 180,
-        height: 180,
-        fit: BoxFit.contain,
-        semanticLabel: 'Expensee wallet',
+      child: const SizedBox.square(
+        dimension: 165,
+        child: OrbitArt(MoneyScene.wallet),
       ),
     );
   }

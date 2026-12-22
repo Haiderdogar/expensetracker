@@ -1,3 +1,4 @@
+import '../../../widgets/expensee_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -22,11 +23,10 @@ class BudgetsContent extends ConsumerWidget {
       onRefresh: () => _refresh(ref, selectedMonth),
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 80),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
         children: [
           // Month Navigator (< Month Year >)
           const BudgetsMonthSelector(),
-          //  const SizedBox(height: 5),
 
           // Budget Content / Progress List
           if (progress.isLoading && !progress.hasValue)
@@ -104,18 +104,9 @@ class BudgetsEmptyState extends ConsumerWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.primary.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.savings_outlined,
-                size: 32,
-                color: theme.colorScheme.primary,
-              ),
+            const SizedBox.square(
+              dimension: 164,
+              child: OrbitArt(MoneyScene.goal),
             ),
             const SizedBox(height: 16),
             Text(

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/constants/app_colors.dart';
+import '../../../widgets/expensee_motion.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/budget_provider.dart';
@@ -16,124 +16,98 @@ class BudgetProgressTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final symbol = ref.watch(currencySymbolProvider).value ?? '\$';
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
-    final percent = (progress.progress * 100).clamp(0, 100);
-    final isOverBudget = progress.isOverBudget;
-    final isNearLimit = progress.isNearLimit;
-
-    final Color statusColor;
-    if (isOverBudget) {
-      statusColor = AppColors.expenseRed;
-    } else if (isNearLimit) {
-      statusColor = Colors.orange;
-    } else {
-      statusColor = AppColors.incomeGreen;
-    }
-
-    final categoryColor = progress.categoryColor;
-
+    final scheme = theme.colorScheme;
+    final color = progress.isOverBudget
+        ? scheme.error
+        : progress.isNearLimit
+        ? (theme.brightness == Brightness.dark
+              ? Colors.amber.shade200
+              : const Color(0xff995100))
+        : scheme.primary;
+    String format(double amount) =>
+        Formatters.dashboardCurrency(amount, symbol: symbol);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.fromLTRB(16, 8, 12, 16),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Header Row: Avatar, Name, Status Badge & Menu
             Row(
               children: [
-                // Category Icon Avatar
                 Container(
                   width: 36,
                   height: 36,
                   decoration: BoxDecoration(
-                    color: categoryColor.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(10),
+                    color: progress.categoryColor.withValues(alpha: .13),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
                     progress.categoryIcon,
-                    size: 18,
-                    color: categoryColor,
+                    color: progress.categoryColor,
+                    size: 19,
                   ),
                 ),
                 const SizedBox(width: 10),
-
-                // Name and Spent / Budget Subtitle
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        progress.categoryName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${Formatters.currency(progress.spent, symbol: symbol)} of ${Formatters.currency(progress.budget.amount, symbol: symbol)}',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: isDark ? AppColors.gray400 : AppColors.gray600,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ],
+                  child: Text(
+                    progress.categoryName,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
-
-                // Percentage and Status Badge
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      '${percent.toStringAsFixed(0)}%',
+                const SizedBox(width: 6),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 90),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      '${(progress.progress * 100).round()}%',
                       style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: statusColor,
+                        color: color,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 1.5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: statusColor.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        isOverBudget
-                            ? '${Formatters.currency(progress.remaining.abs(), symbol: symbol)} over'
-                            : '${Formatters.currency(progress.remaining, symbol: symbol)} left',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          color: statusColor,
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-                const SizedBox(width: 4),
-
                 BudgetTileMenu(progress: progress),
               ],
             ),
-            const SizedBox(height: 10),
-
-            // Progress Bar
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: progress.progress.clamp(0.0, 1.0),
-                minHeight: 5,
-                backgroundColor: isDark ? Colors.white12 : AppColors.gray200,
-                valueColor: AlwaysStoppedAnimation<Color>(statusColor),
+            const SizedBox(height: 8),
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: progress.progress.clamp(0, 1)),
+              duration: motionTime(context, 640),
+              curve: Curves.easeOutCubic,
+              builder: (context, value, _) => LinearProgressIndicator(
+                value: value,
+                minHeight: 6,
+                borderRadius: BorderRadius.circular(6),
+                color: color,
+                backgroundColor: scheme.surfaceContainerHighest,
               ),
+            ),
+            const SizedBox(height: 9),
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 8,
+              runSpacing: 5,
+              children: [
+                Text(
+                  '${format(progress.spent)} of ${format(progress.budget.amount)}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                Text(
+                  '${format(progress.remaining.abs())} ${progress.isOverBudget ? 'over' : 'left'}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: color,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
             ),
           ],
         ),

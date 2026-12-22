@@ -30,11 +30,16 @@ class AnalyticsCategoryList extends ConsumerWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final crossAxisCount = constraints.maxWidth > 520 ? 3 : 2;
+        final crossAxisCount =
+            (constraints.maxWidth / MediaQuery.textScalerOf(context).scale(145))
+                .floor()
+                .clamp(1, 3);
         final rows = <Widget>[];
 
         for (var i = 0; i < items.length; i += crossAxisCount) {
-          final end = (i + crossAxisCount > items.length) ? items.length : i + crossAxisCount;
+          final end = (i + crossAxisCount > items.length)
+              ? items.length
+              : i + crossAxisCount;
           final rowItems = items.sublist(i, end);
           final isLastRow = end >= items.length;
 
@@ -91,7 +96,7 @@ class AnalyticsCategoryList extends ConsumerWidget {
       borderRadius: BorderRadius.circular(10),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
-        height: 52,
+        constraints: const BoxConstraints(minHeight: 54),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         decoration: BoxDecoration(
           color: isSelected
@@ -115,11 +120,7 @@ class AnalyticsCategoryList extends ConsumerWidget {
                 color: item.color.withValues(alpha: 0.16),
                 borderRadius: BorderRadius.circular(7),
               ),
-              child: Icon(
-                item.icon,
-                size: 15,
-                color: item.color,
-              ),
+              child: Icon(item.icon, size: 15, color: item.color),
             ),
             const SizedBox(width: 8),
 

@@ -7,6 +7,7 @@ class CustomTextField extends StatelessWidget {
     this.controller,
     required this.label,
     this.initialValue,
+    this.inputStyle,
     this.hint,
     this.keyboardType,
     this.inputFormatters,
@@ -22,6 +23,7 @@ class CustomTextField extends StatelessWidget {
   final TextEditingController? controller;
   final String label;
   final String? initialValue;
+  final TextStyle? inputStyle;
   final String? hint;
   final TextInputType? keyboardType;
   final List<TextInputFormatter>? inputFormatters;
@@ -45,6 +47,7 @@ class CustomTextField extends StatelessWidget {
         if (controller != null)
           TextFormField(
             controller: controller,
+            style: inputStyle,
             keyboardType: keyboardType,
             inputFormatters: inputFormatters,
             obscureText: obscureText,
@@ -53,13 +56,15 @@ class CustomTextField extends StatelessWidget {
             onChanged: onChanged,
             decoration: InputDecoration(
               hintText: hint,
-              prefixIcon: prefix ?? (prefixIcon != null ? Icon(prefixIcon) : null),
+              prefixIcon:
+                  prefix ?? (prefixIcon != null ? Icon(prefixIcon) : null),
               suffixIcon: suffixIcon,
             ),
           )
         else
           TextFormField(
             initialValue: initialValue,
+            style: inputStyle,
             keyboardType: keyboardType,
             inputFormatters: inputFormatters,
             obscureText: obscureText,
@@ -68,7 +73,8 @@ class CustomTextField extends StatelessWidget {
             onChanged: onChanged,
             decoration: InputDecoration(
               hintText: hint,
-              prefixIcon: prefix ?? (prefixIcon != null ? Icon(prefixIcon) : null),
+              prefixIcon:
+                  prefix ?? (prefixIcon != null ? Icon(prefixIcon) : null),
               suffixIcon: suffixIcon,
             ),
           ),

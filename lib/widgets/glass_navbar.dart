@@ -1,9 +1,6 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
-
-import '../core/constants/app_colors.dart';
 import '../views/app_shell/app_shell_navigation_metrics.dart';
+import 'expensee_motion.dart';
 
 class GlassNavItem {
   const GlassNavItem({
@@ -11,9 +8,7 @@ class GlassNavItem {
     required this.activeIcon,
     required this.label,
   });
-
-  final IconData icon;
-  final IconData activeIcon;
+  final IconData icon, activeIcon;
   final String label;
 }
 
@@ -24,90 +19,117 @@ class GlassNavbar extends StatelessWidget {
     required this.onTap,
     required this.items,
     required this.bottomPadding,
+    required this.action,
   });
-
   final int currentIndex;
   final ValueChanged<int> onTap;
   final List<GlassNavItem> items;
   final double bottomPadding;
-
+  final Widget action;
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return SafeArea(
-      top: false,
-      child: Padding(
-        key: const ValueKey('glass-navbar-padding'),
-        padding: EdgeInsets.fromLTRB(16, 0, 16, bottomPadding),
-        child: RepaintBoundary(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(28),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
-              child: Container(
-                key: const ValueKey('glass-navbar-surface'),
-                height: AppShellNavigationMetrics.bottomNavigationBarHeight,
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? AppColors.deepForest.withValues(alpha: 0.75)
-                      : Colors.white.withValues(alpha: 0.75),
-                  borderRadius: BorderRadius.circular(28),
-                  border: Border.all(
-                    color: isDark
-                        ? AppColors.mintAccent.withValues(alpha: 0.2)
-                        : AppColors.gray200.withValues(alpha: 0.8),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(
-                        alpha: isDark ? 0.3 : 0.08,
-                      ),
-                      blurRadius: 24,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
+    final scheme = Theme.of(context).colorScheme;
+    return ColoredBox(
+      color: Theme.of(context).scaffoldBackgroundColor,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          key: const ValueKey('glass-navbar-padding'),
+          padding: EdgeInsets.fromLTRB(16, 0, 16, bottomPadding),
+          child: Container(
+            key: const ValueKey('glass-navbar-surface'),
+            constraints: const BoxConstraints(
+              minHeight: AppShellNavigationMetrics.bottomNavigationBarHeight,
+            ),
+            decoration: BoxDecoration(
+              color: scheme.surface,
+              borderRadius: BorderRadius.circular(23),
+              border: Border.all(color: scheme.outlineVariant),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x0f1a2b71),
+                  blurRadius: 20,
+                  offset: Offset(0, -3),
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: List.generate(items.length, (index) {
-                    final item = items[index];
-                    final selected = index == currentIndex;
-                    final color = selected
-                        ? AppColors.primaryEmerald
-                        : (isDark ? AppColors.gray400 : AppColors.gray600);
+              ],
+            ),
+            child: Row(
+              children: [
+                for (var i = 0; i < items.length; i++) ...[
+                  if (i == 2) SizedBox.square(dimension: 48, child: action),
+                  Expanded(
+                    child: _Destination(
+                      item: items[i],
+                      selected: i == currentIndex,
+                      onTap: () => onTap(i),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
-                    return Expanded(
-                      child: InkWell(
-                        onTap: () => onTap(index),
-                        borderRadius: BorderRadius.circular(20),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              selected ? item.activeIcon : item.icon,
-                              color: color,
-                              size: 24,
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              item.label,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: selected
-                                    ? FontWeight.w600
-                                    : FontWeight.w400,
-                                color: color,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  }),
+class _Destination extends StatelessWidget {
+  const _Destination({
+    required this.item,
+    required this.selected,
+    required this.onTap,
+  });
+  final GlassNavItem item;
+  final bool selected;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final color = selected ? scheme.primary : scheme.onSurfaceVariant;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: item.label,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 2),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AnimatedContainer(
+                duration: motionTime(context, 230),
+                curve: Curves.easeOutCubic,
+                width: selected ? 42 : 26,
+                height: 25,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: selected ? .12 : 0),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(
+                  selected ? item.activeIcon : item.icon,
+                  color: color,
+                  size: 20,
                 ),
               ),
-            ),
+              const SizedBox(height: 3),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  item.label,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    height: 1.25,
+                    color: color,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),

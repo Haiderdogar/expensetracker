@@ -1,141 +1,147 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../../../core/constants/app_colors.dart';
+import 'package:intl/intl.dart';
 import '../../../core/utils/formatters.dart';
-import '../../../models/wallet_model.dart';
+import '../../../features/wallet_currency/providers/wallet_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/transaction_provider.dart';
-import '../../../features/wallet_currency/providers/wallet_provider.dart';
+import '../../../widgets/expensee_motion.dart';
 import '../../../widgets/shimmer_loader.dart';
 import '../dashboard_ui_providers.dart';
 import 'dashboard_stat_chip.dart';
 
-class DashboardSummaryCard extends StatelessWidget {
+class DashboardSummaryCard extends ConsumerWidget {
   const DashboardSummaryCard({super.key});
-
-  @override
-  Widget build(BuildContext context) => const _DashboardSummaryContent();
-}
-
-class _DashboardSummaryContent extends ConsumerWidget {
-  const _DashboardSummaryContent();
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final balance = ref.watch(dashboardDisplayBalanceProvider);
     final income = ref.watch(currentMonthIncomeProvider);
-    final expense = ref.watch(currentMonthExpenseProvider);
-    final symbol = ref.watch(currencySymbolProvider).value ?? '\$';
-    final isHidden = ref.watch(dashboardBalanceHiddenProvider);
-    final wallets = ref.watch(walletsProvider).value ?? const <WalletModel>[];
-
-    if (balance.isLoading || income.isLoading || expense.isLoading) {
-      return const ShimmerLoader(height: 160);
+    final spending = ref.watch(currentMonthExpenseProvider);
+    final hidden = ref.watch(dashboardBalanceHiddenProvider);
+    final wallet = ref.watch(activeWalletNameProvider);
+    final symbol = ref.watch(currencySymbolProvider).value ?? r'$';
+    if ([balance, income, spending].any((v) => v.isLoading && !v.hasValue)) {
+      return const ShimmerLoader(height: 204);
     }
-
-    final accountLabel = wallets.isNotEmpty
-        ? '${wallets.first.name} Balance'
-        : 'Balance';
-
-    final displayBalance = isHidden
-        ? '••••••••'
-        : Formatters.dashboardCurrency(
-            balance.value ?? 0,
-            symbol: '$symbol ',
-          );
-
-    final displayIncome = isHidden
-        ? '••••'
-        : Formatters.dashboardCurrency(income.value ?? 0, symbol: symbol);
-
-    final displayExpense = isHidden
-        ? '••••'
-        : Formatters.dashboardCurrency(expense.value ?? 0, symbol: symbol);
-
-    return Container(
-      padding: const EdgeInsets.all(14),
+    String amount(AsyncValue<double> value) => hidden
+        ? '•••••'
+        : value.value == null
+        ? '—'
+        : Formatters.dashboardCurrency(value.requireValue, symbol: symbol);
+    final month = DateFormat.MMM().format(DateTime.now());
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColors.primaryEmerald,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.12),
-          width: 1,
+        borderRadius: BorderRadius.circular(26),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xff172eac), Color(0xff3452ed), Color(0xff6f68fd)],
         ),
-        boxShadow: [
+        boxShadow: const [
           BoxShadow(
-            color: AppColors.primaryEmerald.withValues(alpha: 0.28),
-            blurRadius: 0,
-            offset: const Offset(0, 4),
+            color: Color(0x312d48cb),
+            blurRadius: 23,
+            offset: Offset(0, 9),
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  accountLabel,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Colors.white70,
-                    fontWeight: FontWeight.w500,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(19, 4, 15, 18),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              '$wallet balance',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Color(0xffe5eaff),
+                                fontWeight: FontWeight.w600,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: hidden ? 'Show amounts' : 'Hide amounts',
+                            icon: Icon(
+                              hidden
+                                  ? Icons.visibility_off_outlined
+                                  : Icons.visibility_outlined,
+                              color: Colors.white,
+                              size: 19,
+                            ),
+                            onPressed: () => ref
+                                .read(dashboardBalanceHiddenProvider.notifier)
+                                .toggle(),
+                          ),
+                        ],
+                      ),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          amount(balance),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 32,
+                            letterSpacing: -1.25,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                    ],
                   ),
                 ),
-              ),
-              InkWell(
-                borderRadius: BorderRadius.circular(20),
-                onTap: () =>
-                    ref.read(dashboardBalanceHiddenProvider.notifier).toggle(),
-                child: Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: Icon(
-                    isHidden
-                        ? Icons.visibility_off_outlined
-                        : Icons.visibility_outlined,
-                    color: Colors.white70,
-                    size: 20,
+                SizedBox.square(
+                  dimension: (MediaQuery.sizeOf(context).width * .32).clamp(
+                    84.0,
+                    132.0,
                   ),
+                  child: const OrbitArt(MoneyScene.wallet, inverse: true),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            displayBalance,
-            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
+              ],
             ),
-          ),
-          const SizedBox(height: 15),
-          Row(
-            children: [
-              DashboardStatChip(
-                label: 'Income',
-                value: displayIncome,
-                color: AppColors.incomeGreen,
-                icon: Icons.arrow_upward_rounded,
+            const SizedBox(height: 4),
+            Container(
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: .13),
+                borderRadius: BorderRadius.circular(17),
               ),
-              Container(
-                height: 36,
-                width: 1,
-                margin: const EdgeInsets.symmetric(horizontal: 12),
-                color: Colors.white.withValues(alpha: 0.12),
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+              child: Row(
+                children: [
+                  DashboardStatChip(
+                    label: '$month income',
+                    value: amount(income),
+                    color: const Color(0xff7dffda),
+                    icon: Icons.south_west_rounded,
+                  ),
+                  Container(
+                    width: 1,
+                    height: 34,
+                    color: Colors.white24,
+                    margin: const EdgeInsets.symmetric(horizontal: 12),
+                  ),
+                  DashboardStatChip(
+                    label: '$month spent',
+                    value: amount(spending),
+                    color: const Color(0xffffcfab),
+                    icon: Icons.north_east_rounded,
+                  ),
+                ],
               ),
-              DashboardStatChip(
-                label: 'Expense',
-                value: displayExpense,
-                color: AppColors.expenseRed,
-                icon: Icons.arrow_downward_rounded,
-              ),
-            ],
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }

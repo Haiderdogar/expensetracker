@@ -255,6 +255,8 @@ Future<double> currentMonthExpense(Ref ref) async {
 
 @riverpod
 Future<double> dashboardDisplayBalance(Ref ref) async {
+  final selectedId = ref.watch(selectedWalletIdProvider);
   final wallets = await ref.watch(walletsProvider.future);
-  return wallets.isNotEmpty ? wallets.first.balance : 0.0;
+  final active = wallets.where((w) => w.id == selectedId).firstOrNull;
+  return (active ?? wallets.firstOrNull)?.balance ?? 0.0;
 }

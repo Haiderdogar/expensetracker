@@ -1,10 +1,12 @@
+import 'package:expensetracker/app/app_startup.dart';
+import 'package:expensetracker/features/google_sign_in/providers/auth_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:internet_connection_checker_plus/internet_connection_checker_plus.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
-import 'package:expensetracker/app/app_startup.dart';
-import 'package:expensetracker/features/google_sign_in/providers/auth_provider.dart';
+import '../../../widgets/expensee_motion.dart';
 
 class GoogleSignInScreen extends StatelessWidget {
   const GoogleSignInScreen({super.key});
@@ -34,12 +36,9 @@ class GoogleSignInScreen extends StatelessWidget {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Image.asset(
-                            'assets/icon.png',
-                            width: 180,
-                            height: 180,
-                            fit: BoxFit.contain,
-                            semanticLabel: AppStrings.appName,
+                          const SizedBox.square(
+                            dimension: 165,
+                            child: OrbitArt(MoneyScene.wallet),
                           ),
 
                           const SizedBox(height: 10),
@@ -57,7 +56,7 @@ class GoogleSignInScreen extends StatelessWidget {
                           const SizedBox(height: 10),
 
                           Text(
-                            'Manage your money with clarity and confidence.',
+                            'Sign in to set up or restore your wallet.',
                             textAlign: TextAlign.center,
                             style: theme.textTheme.bodyLarge?.copyWith(
                               height: 1.5,
@@ -131,13 +130,15 @@ class GoogleSignInScreen extends StatelessWidget {
                                 color: colors.onSurface.withValues(alpha: 0.45),
                               ),
                               const SizedBox(width: 6),
-                              Text(
-                                'Your data is handled securely',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: colors.onSurface.withValues(
-                                    alpha: 0.48,
+                              Flexible(
+                                child: Text(
+                                  'Google sign-in requires internet access',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: colors.onSurface.withValues(
+                                      alpha: 0.68,
+                                    ),
+                                    fontWeight: FontWeight.w500,
                                   ),
-                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
                             ],
@@ -339,11 +340,13 @@ class _GoogleSignInButtonState extends ConsumerState<_GoogleSignInButton> {
             else
               const Icon(Icons.account_circle_rounded, size: 25),
             const SizedBox(width: 11),
-            Text(
-              isLoading ? 'Signing in...' : 'Continue with Google',
-              style: const TextStyle(
-                fontSize: 15.5,
-                fontWeight: FontWeight.w700,
+            Flexible(
+              child: Text(
+                isLoading ? 'Signing in...' : 'Continue with Google',
+                style: const TextStyle(
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ],

@@ -4,16 +4,17 @@ import 'package:android_nav_setting/android_nav_setting.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/constants/app_strings.dart';
+import '../budgets/budgets_screen.dart';
+import '../budgets/widgets/budgets_add_button.dart';
+import '../dashboard/widgets/dashboard_add_transaction_button.dart';
+import '../transactions/widgets/transactions_add_button.dart';
+
 import '../../widgets/glass_navbar.dart';
 import 'app_shell_navigation_metrics.dart';
 import 'app_shell_providers.dart';
 
 class AppShellBottomNavigation extends ConsumerStatefulWidget {
-  const AppShellBottomNavigation({
-    super.key,
-    this.navigationModeLoader,
-  });
+  const AppShellBottomNavigation({super.key, this.navigationModeLoader});
 
   @visibleForTesting
   final Future<bool> Function()? navigationModeLoader;
@@ -63,16 +64,40 @@ class _AppShellBottomNavigationState
   }
 
   static const _items = [
-    GlassNavItem(icon: Icons.dashboard_outlined, activeIcon: Icons.dashboard, label: AppStrings.dashboard),
-    GlassNavItem(icon: Icons.receipt_long_outlined, activeIcon: Icons.receipt_long, label: AppStrings.transactions),
-    GlassNavItem(icon: Icons.pie_chart_outline, activeIcon: Icons.pie_chart, label: AppStrings.analytics),
-    GlassNavItem(icon: Icons.savings_outlined, activeIcon: Icons.savings, label: AppStrings.budgets),
+    GlassNavItem(
+      icon: Icons.home_outlined,
+      activeIcon: Icons.home_rounded,
+      label: 'Home',
+    ),
+    GlassNavItem(
+      icon: Icons.receipt_long_outlined,
+      activeIcon: Icons.receipt_long,
+      label: 'Activity',
+    ),
+    GlassNavItem(
+      icon: Icons.pie_chart_outline,
+      activeIcon: Icons.pie_chart,
+      label: 'Insights',
+    ),
+    GlassNavItem(
+      icon: Icons.savings_outlined,
+      activeIcon: Icons.savings,
+      label: 'Budgets',
+    ),
   ];
 
   @override
   Widget build(BuildContext context) {
+    final index = ref.watch(appShellNavigationIndexProvider);
     return GlassNavbar(
-      currentIndex: ref.watch(appShellNavigationIndexProvider),
+      currentIndex: index,
+      action: switch (index) {
+        0 => const DashboardAddTransactionButton(),
+        3 => BudgetsAddButton(
+          onPressed: () => BudgetsScreen.showAddBudget(context),
+        ),
+        _ => const TransactionsAddButton(),
+      },
       items: _items,
       bottomPadding: AppShellNavigationMetrics.bottomNavigationPadding(
         gestureNavigation: _isGestureNavigationEnabled,

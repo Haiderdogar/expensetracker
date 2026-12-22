@@ -28,11 +28,8 @@ class AnalyticsScreen extends StatelessWidget {
         children: const [
           _AnalyticsTimeRangeSection(),
           _AnalyticsCustomRangeSection(),
-         // SizedBox(height: 10),
           AnalyticsSummaryCards(),
-       //   SizedBox(height: 10),
           AnalyticsCategorySection(),
-       //   SizedBox(height: 10),
           AnalyticsTrendSection(),
         ],
       ),
@@ -52,7 +49,9 @@ class _AnalyticsTimeRangeSection extends ConsumerWidget {
       selected: filter.timeRange,
       onChanged: (range) {
         if (range == 'custom' && accountCreatedAt != null) {
-          ref.read(analyticsFilterProvider.notifier).setCustomRange(
+          ref
+              .read(analyticsFilterProvider.notifier)
+              .setCustomRange(
                 filter.customStartDate ?? accountCreatedAt,
                 filter.customEndDate ?? DateTime.now(),
               );

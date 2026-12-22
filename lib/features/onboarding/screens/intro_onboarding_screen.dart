@@ -1,503 +1,229 @@
-
-import 'package:expensetracker/app/app_startup.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/constants/app_colors.dart';
+import '../../../app/app_startup.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../providers/database_provider.dart';
+import '../../../widgets/expensee_motion.dart';
 import '../providers/intro_providers.dart';
 
-class IntroOnboardingScreen extends StatelessWidget {
+class IntroOnboardingScreen extends ConsumerWidget {
   const IntroOnboardingScreen({super.key});
 
-  static const List<_IntroPageData> pages = [
-    _IntroPageData(
-      imageAsset: 'assets/onboarding_screen_1.png',
-      color: AppColors.primaryEmerald,
-      step: '01 / 03',
-      title: AppStrings.introTrackTitle,
-      body: AppStrings.introTrackBody,
-    ),
-    _IntroPageData(
-      imageAsset: 'assets/onboarding_screen_2.png',
-      color: AppColors.incomeGreen,
-      step: '02 / 03',
-      title: AppStrings.introBudgetTitle,
-      body: AppStrings.introBudgetBody,
-    ),
-    _IntroPageData(
-      imageAsset: 'assets/onboarding_screen_3.png',
-      color: AppColors.expenseRed,
-      step: '03 / 03',
-      title: AppStrings.introInsightsTitle,
-      body: AppStrings.introInsightsBody,
+  static const pages = [
+    (MoneyScene.wallet, AppStrings.introTrackTitle, AppStrings.introTrackBody),
+    (MoneyScene.goal, AppStrings.introBudgetTitle, AppStrings.introBudgetBody),
+    (
+      MoneyScene.insights,
+      AppStrings.introInsightsTitle,
+      AppStrings.introInsightsBody,
     ),
   ];
-
-  @override
-  Widget build(BuildContext context) {
-    return const Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: _IntroPageView(),
-            ),
-
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                24,
-                12,
-                24,
-                10,
-              ),
-              child: Column(
-                children: [
-                  _IntroPageIndicators(),
-
-                  SizedBox(height: 28),
-
-                  _IntroAdvanceButton(),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ============================================================
-// PAGE VIEW
-// ============================================================
-
-class _IntroPageView extends ConsumerWidget {
-  const _IntroPageView();
-
-  @override
-  Widget build(
-    BuildContext context,
-    WidgetRef ref,
-  ) {
-    final pageController = ref.watch(
-      introPageControllerProvider,
-    );
-
-    return PageView.builder(
-      controller: pageController,
-
-      itemCount: IntroOnboardingScreen.pages.length,
-
-      onPageChanged: (index) {
-        ref
-            .read(
-              introPageIndexProvider.notifier,
-            )
-            .setIndex(index);
-      },
-
-      itemBuilder: (
-        context,
-        index,
-      ) {
-        return _IntroPage(
-          data: IntroOnboardingScreen.pages[index],
+  Future<void> _complete(BuildContext context, WidgetRef ref) async {
+    if (ref.read(introCompletingProvider)) return;
+    ref.read(introCompletingProvider.notifier).setCompleting(true);
+    try {
+      await ref.read(secureStorageProvider).setIntroOnboardingSeen();
+      if (context.mounted) ref.invalidate(appStartupControllerProvider);
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not save your progress. Try again.'),
+          ),
         );
-      },
-    );
-  }
-}
-
-// ============================================================
-// PAGE INDICATORS
-// ============================================================
-
-class _IntroPageIndicators extends ConsumerWidget {
-  const _IntroPageIndicators();
-
-  @override
-  Widget build(
-    BuildContext context,
-    WidgetRef ref,
-  ) {
-    final pageIndex = ref.watch(
-      introPageIndexProvider,
-    );
-
-    final currentPage =
-        IntroOnboardingScreen.pages[pageIndex];
-
-    final colorScheme =
-        Theme.of(context).colorScheme;
-
-    return Row(
-      mainAxisAlignment:
-          MainAxisAlignment.center,
-
-      children: List.generate(
-        IntroOnboardingScreen.pages.length,
-        (index) {
-          final isSelected =
-              index == pageIndex;
-
-          return AnimatedContainer(
-            duration: const Duration(
-              milliseconds: 180,
-            ),
-
-            margin:
-                const EdgeInsets.symmetric(
-              horizontal: 4,
-            ),
-
-            width: isSelected ? 24 : 8,
-
-            height: 8,
-
-            decoration: BoxDecoration(
-              color: isSelected
-                  ? currentPage.color
-                  : colorScheme.outlineVariant,
-
-              borderRadius:
-                  BorderRadius.circular(4),
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
-// ============================================================
-// NEXT / CONTINUE BUTTON
-// ============================================================
-
-class _IntroAdvanceButton
-    extends ConsumerWidget {
-  const _IntroAdvanceButton();
-
-  @override
-  Widget build(
-    BuildContext context,
-    WidgetRef ref,
-  ) {
-    final pageIndex = ref.watch(
-      introPageIndexProvider,
-    );
-
-    final isCompleting = ref.watch(
-      introCompletingProvider,
-    );
-
-    final currentPage =
-        IntroOnboardingScreen.pages[pageIndex];
-
-    final isLastPage =
-        pageIndex ==
-        IntroOnboardingScreen.pages.length - 1;
-
-    Future<void> advance() async {
-  if (isCompleting) {
-    return;
-  }
-
-  // Go to next onboarding page
-  if (!isLastPage) {
-    final controller = ref.read(
-      introPageControllerProvider,
-    );
-
-    await controller.nextPage(
-      duration: const Duration(
-        milliseconds: 260,
-      ),
-      curve: Curves.easeOut,
-    );
-
-    return;
-  }
-
-  // Last onboarding page
-  ref
-      .read(
-        introCompletingProvider.notifier,
-      )
-      .setCompleting(true);
-
-  try {
-    // Save onboarding completed
-    await ref
-        .read(secureStorageProvider)
-        .setIntroOnboardingSeen();
-
-    if (!context.mounted) {
-      return;
+      }
+    } finally {
+      if (context.mounted) {
+        ref.read(introCompletingProvider.notifier).setCompleting(false);
+      }
     }
-
-    // Persist first, then let the single startup controller select Login.
-    ref.invalidate(appStartupControllerProvider);
-  } catch (error) {
-    if (!context.mounted) {
-      return;
-    }
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Could not save onboarding progress: $error',
-        ),
-      ),
-    );
-  } finally {
-    ref
-        .read(
-          introCompletingProvider.notifier,
-        )
-        .setCompleting(false);
   }
-}
-
-    return FilledButton(
-      onPressed:
-          isCompleting ? null : advance,
-
-      style: FilledButton.styleFrom(
-        backgroundColor:
-            currentPage.color,
-
-        minimumSize:
-            const Size(
-          double.infinity,
-          52,
-        ),
-
-        shape:
-            RoundedRectangleBorder(
-          borderRadius:
-              BorderRadius.circular(14),
-        ),
-      ),
-
-      child: isCompleting
-          ? const SizedBox(
-              width: 20,
-              height: 20,
-
-              child:
-                  CircularProgressIndicator(
-                strokeWidth: 2,
-                color: Colors.white,
-              ),
-            )
-          : Text(
-              isLastPage
-                  ? AppStrings.continueLabel
-                  : AppStrings.next,
-            ),
-    );
-  }
-}
-
-// ============================================================
-// INDIVIDUAL ONBOARDING PAGE
-// ============================================================
-
-class _IntroPage extends StatelessWidget {
-  const _IntroPage({
-    required this.data,
-  });
-
-  final _IntroPageData data;
 
   @override
-  Widget build(
-    BuildContext context,
-  ) {
-    final screenHeight =
-        MediaQuery.sizeOf(context).height;
-
-    final imageHeight =
-        (screenHeight * 0.40)
-            .clamp(
-              300.0,
-              380.0,
-            )
-            .toDouble();
-
-    final theme =
-        Theme.of(context);
-
-    return SingleChildScrollView(
-      padding:
-          const EdgeInsets.fromLTRB(
-        28,
-        24,
-        28,
-        16,
-      ),
-
-      child: Column(
-        mainAxisSize:
-            MainAxisSize.min,
-
-        crossAxisAlignment:
-            CrossAxisAlignment.center,
-
-        children: [
-          // ----------------------------------------------------
-          // STEP + SWIPE ICON
-          // ----------------------------------------------------
-
-          Row(
+  Widget build(BuildContext context, WidgetRef ref) {
+    final page = ref.watch(introPageIndexProvider);
+    final busy = ref.watch(introCompletingProvider);
+    final controller = ref.watch(introPageControllerProvider);
+    final last = page == pages.length - 1;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Scaffold(
+      body: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              colors.primary.withValues(alpha: .13),
+              theme.scaffoldBackgroundColor,
+            ],
+            stops: const [0, .76],
+          ),
+        ),
+        child: SafeArea(
+          child: Column(
             children: [
-              Text(
-                data.step,
-
-                style: theme
-                    .textTheme
-                    .labelLarge
-                    ?.copyWith(
-                  color: data.color,
-                  fontWeight:
-                      FontWeight.w700,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 10, 14, 0),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.account_balance_wallet_rounded,
+                      color: colors.primary,
+                    ),
+                    const SizedBox(width: 8),
+                    Text('Expensee', style: theme.textTheme.titleMedium),
+                    const Spacer(),
+                    Visibility(
+                      visible: !last,
+                      maintainSize: true,
+                      maintainAnimation: true,
+                      maintainState: true,
+                      child: TextButton(
+                        onPressed: busy ? null : () => _complete(context, ref),
+                        child: const Text('Skip'),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-
-              const Spacer(),
-
-              Icon(
-                Icons.swipe_left_rounded,
-                color: data.color,
+              Expanded(
+                child: PageView.builder(
+                  controller: controller,
+                  itemCount: pages.length,
+                  onPageChanged: ref
+                      .read(introPageIndexProvider.notifier)
+                      .setIndex,
+                  itemBuilder: (context, i) {
+                    final (scene, title, body) = pages[i];
+                    return LayoutBuilder(
+                      builder: (context, box) {
+                        final size = (box.maxHeight * .55).clamp(130.0, 348.0);
+                        return SingleChildScrollView(
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              minHeight: box.maxHeight,
+                            ),
+                            child: Center(
+                              child: Container(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 480,
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 28,
+                                  vertical: 16,
+                                ),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    SizedBox.square(
+                                      dimension: size,
+                                      child: OrbitArt(scene, active: page == i),
+                                    ),
+                                    const SizedBox(height: 24),
+                                    Text(
+                                      title,
+                                      textAlign: TextAlign.center,
+                                      style: theme.textTheme.headlineMedium
+                                          ?.copyWith(
+                                            fontSize: 32,
+                                            height: 1.16,
+                                          ),
+                                    ),
+                                    const SizedBox(height: 14),
+                                    Text(
+                                      body,
+                                      textAlign: TextAlign.center,
+                                      style: theme.textTheme.bodyLarge
+                                          ?.copyWith(
+                                            color: colors.onSurfaceVariant,
+                                            height: 1.55,
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 460),
+                  child: Row(
+                    children: [
+                      Semantics(
+                        label: 'Page ${page + 1} of ${pages.length}',
+                        child: Row(
+                          children: [
+                            for (int i = 0; i < pages.length; i++)
+                              AnimatedContainer(
+                                duration: motionTime(context, 240),
+                                width: i == page ? 28 : 8,
+                                height: 8,
+                                margin: const EdgeInsets.only(right: 6),
+                                decoration: BoxDecoration(
+                                  color: i == page
+                                      ? colors.primary
+                                      : colors.outlineVariant,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 24),
+                      const Spacer(),
+                      Flexible(
+                        flex: 5,
+                        child: FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(148, 54),
+                          ),
+                          iconAlignment: IconAlignment.end,
+                          onPressed: busy
+                              ? null
+                              : () {
+                                  if (last) {
+                                    _complete(context, ref);
+                                    return;
+                                  }
+                                  if (MediaQuery.disableAnimationsOf(context)) {
+                                    controller.jumpToPage(page + 1);
+                                    return;
+                                  }
+                                  controller.nextPage(
+                                    duration: const Duration(milliseconds: 430),
+                                    curve: Curves.easeOutCubic,
+                                  );
+                                },
+                          label: Text(
+                            last ? AppStrings.continueLabel : AppStrings.next,
+                          ),
+                          icon: busy
+                              ? const SizedBox.square(
+                                  dimension: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.arrow_forward_rounded),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ],
           ),
-
-          const SizedBox(
-            height: 16,
-          ),
-
-          // ----------------------------------------------------
-          // IMAGE
-          // ----------------------------------------------------
-
-          Image.asset(
-            data.imageAsset,
-
-            height: imageHeight,
-
-            width:
-                double.infinity,
-
-            fit: BoxFit.contain,
-
-            errorBuilder: (
-              context,
-              error,
-              stackTrace,
-            ) {
-              return SizedBox(
-                height: imageHeight,
-
-                child: Center(
-                  child: Icon(
-                    Icons
-                        .broken_image_outlined,
-
-                    size: 72,
-
-                    color:
-                        data.color,
-                  ),
-                ),
-              );
-            },
-          ),
-
-          const SizedBox(
-            height: 24,
-          ),
-
-          // ----------------------------------------------------
-          // TITLE
-          // ----------------------------------------------------
-
-          Text(
-            data.title,
-
-            textAlign:
-                TextAlign.center,
-
-            style: theme
-                .textTheme
-                .headlineMedium
-                ?.copyWith(
-              fontSize: 30,
-              height: 1.15,
-              fontWeight:
-                  FontWeight.w800,
-              letterSpacing: -0.5,
-              color: theme
-                  .colorScheme
-                  .onSurface,
-            ),
-          ),
-
-          const SizedBox(
-            height: 14,
-          ),
-
-          // ----------------------------------------------------
-          // DESCRIPTION
-          // ----------------------------------------------------
-
-          Text(
-            data.body,
-
-            textAlign:
-                TextAlign.center,
-
-            style: theme
-                .textTheme
-                .titleMedium
-                ?.copyWith(
-              fontSize: 17,
-              fontWeight:
-                  FontWeight.w500,
-              color: theme
-                  .colorScheme
-                  .onSurfaceVariant,
-              height: 1.5,
-            ),
-          ),
-
-          const SizedBox(
-            height: 8,
-          ),
-        ],
+        ),
       ),
     );
   }
-}
-
-// ============================================================
-// ONBOARDING PAGE DATA
-// ============================================================
-
-class _IntroPageData {
-  const _IntroPageData({
-    required this.imageAsset,
-    required this.color,
-    required this.step,
-    required this.title,
-    required this.body,
-  });
-
-  final String imageAsset;
-  final Color color;
-  final String step;
-  final String title;
-  final String body;
 }

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../providers/auth_provider.dart';
+import '../../../widgets/expensee_motion.dart';
 import '../analytics_data_providers.dart';
 import '../analytics_filters_provider.dart';
 
@@ -28,8 +29,11 @@ class SpendingBarChart extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Header row: title + segmented filter
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 4,
           children: [
             Text(
               'Spending Trend',
@@ -212,8 +216,9 @@ class _BarChartBodyState extends State<_BarChartBody> {
       if (widget.typeFilter == 'income') {
         return entry.income > max ? entry.income : max;
       }
-      final highest =
-          entry.expense > entry.income ? entry.expense : entry.income;
+      final highest = entry.expense > entry.income
+          ? entry.expense
+          : entry.income;
       return highest > max ? highest : max;
     });
     final maxY = maxYValue == 0 ? 100.0 : maxYValue * 1.25;
@@ -230,9 +235,7 @@ class _BarChartBodyState extends State<_BarChartBody> {
             toY: entry.expense,
             gradient: _barGradient(AppColors.expenseRed),
             width: rodWidthAll,
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(4),
-            ),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
           ),
         );
         // Rod 1 = Income (Right) — clearly separated with barsGapAll
@@ -241,9 +244,7 @@ class _BarChartBodyState extends State<_BarChartBody> {
             toY: entry.income,
             gradient: _barGradient(AppColors.incomeGreen),
             width: rodWidthAll,
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(4),
-            ),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
           ),
         );
       } else {
@@ -258,9 +259,7 @@ class _BarChartBodyState extends State<_BarChartBody> {
             toY: val,
             gradient: _barGradient(color),
             width: singleRodWidth,
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(5),
-            ),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(5)),
           ),
         );
       }
@@ -321,7 +320,9 @@ class _BarChartBodyState extends State<_BarChartBody> {
                       drawVerticalLine: false,
                       horizontalInterval: maxY > 0 ? maxY / 4 : 25,
                       getDrawingHorizontalLine: (_) => FlLine(
-                        color: widget.isDark ? Colors.white10 : AppColors.gray200,
+                        color: widget.isDark
+                            ? Colors.white10
+                            : AppColors.gray200,
                         strokeWidth: 1,
                         dashArray: [4, 4],
                       ),
@@ -455,7 +456,7 @@ class _BarChartBodyState extends State<_BarChartBody> {
                     ),
                     barGroups: groups,
                   ),
-                  duration: const Duration(milliseconds: 300),
+                  duration: motionTime(context, 300),
                   curve: Curves.easeInOut,
                 ),
               );
@@ -479,10 +480,10 @@ class _BarChartBodyState extends State<_BarChartBody> {
 
   // Top-to-bottom gradient for each bar
   LinearGradient _barGradient(Color base) => LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [base, base.withValues(alpha: 0.65)],
-      );
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [base, base.withValues(alpha: 0.65)],
+  );
 }
 
 // Fixed Y-Axis widget on the left side (never scrolls)
@@ -555,25 +556,21 @@ class _LegendDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 10,
-            height: 10,
-            decoration: BoxDecoration(
-              color: color,
-              shape: BoxShape.circle,
-            ),
-          ),
-          const SizedBox(width: 5),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  fontWeight: FontWeight.w500,
-                ),
-          ),
-        ],
-      );
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        width: 10,
+        height: 10,
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      ),
+      const SizedBox(width: 5),
+      Text(
+        label,
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+    ],
+  );
 }
-

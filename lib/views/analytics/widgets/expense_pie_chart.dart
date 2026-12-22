@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../providers/auth_provider.dart';
+import '../../../widgets/expensee_motion.dart';
 import '../analytics_data_providers.dart';
 import '../analytics_filters_provider.dart';
 import 'analytics_category_list.dart';
@@ -25,11 +26,13 @@ class ExpensePieChart extends ConsumerWidget {
     final total = breakdown.total;
     final isExpense = filter.categoryType == 'expense';
 
-    final effectiveTouchedIndex = (touchedIndex != null && touchedIndex >= items.length)
+    final effectiveTouchedIndex =
+        (touchedIndex != null && touchedIndex >= items.length)
         ? null
         : touchedIndex;
 
-    final touchedItem = (effectiveTouchedIndex != null &&
+    final touchedItem =
+        (effectiveTouchedIndex != null &&
             effectiveTouchedIndex >= 0 &&
             effectiveTouchedIndex < items.length)
         ? items[effectiveTouchedIndex]
@@ -49,8 +52,11 @@ class ExpensePieChart extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Header with title and Type Segmented Toggle (Expense vs Income)
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 4,
           children: [
             Text(
               'Category Breakdown',
@@ -135,8 +141,11 @@ class ExpensePieChart extends ConsumerWidget {
                             pieTouchResponse.touchedSection == null) {
                           return;
                         }
-                        ref.read(pieChartTouchedIndexProvider.notifier).state =
-                            pieTouchResponse.touchedSection!.touchedSectionIndex;
+                        ref
+                            .read(pieChartTouchedIndexProvider.notifier)
+                            .state = pieTouchResponse
+                            .touchedSection!
+                            .touchedSectionIndex;
                       },
                     ),
                     borderData: FlBorderData(show: false),
@@ -163,51 +172,60 @@ class ExpensePieChart extends ConsumerWidget {
                       );
                     }),
                   ),
+                  duration: motionTime(context, 180),
                 ),
                 // Donut Center Content
                 GestureDetector(
                   onTap: () {
-                    ref.read(pieChartTouchedIndexProvider.notifier).state = null;
+                    ref.read(pieChartTouchedIndexProvider.notifier).state =
+                        null;
                   },
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          centerTitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: isDark
-                                ? AppColors.gray400
-                                : AppColors.gray600,
-                            fontWeight: FontWeight.w600,
+                  child: SizedBox(
+                    width: 110,
+                    height: 100,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            centerTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: isDark
+                                  ? AppColors.gray400
+                                  : AppColors.gray600,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          Formatters.currency(centerAmount, symbol: symbol),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
+                          const SizedBox(height: 2),
+                          Text(
+                            Formatters.dashboardCurrency(
+                              centerAmount,
+                              symbol: symbol,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          centerSubtitle,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: touchedItem != null
-                                ? touchedItem.color
-                                : theme.colorScheme.primary,
+                          const SizedBox(height: 2),
+                          Text(
+                            centerSubtitle,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: touchedItem != null
+                                  ? touchedItem.color
+                                  : theme.colorScheme.primary,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),

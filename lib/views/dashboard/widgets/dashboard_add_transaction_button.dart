@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/utils/app_snackbars.dart';
 import '../../../core/router/app_router.dart';
+import '../../../core/utils/app_snackbars.dart';
 
 class DashboardAddTransactionButton extends StatelessWidget {
   const DashboardAddTransactionButton({super.key});
@@ -10,6 +10,8 @@ class DashboardAddTransactionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return FloatingActionButton(
+      tooltip: 'Add transaction',
+      elevation: 0,
       heroTag: 'fab_dashboard',
       onPressed: () => _addTransaction(context),
       child: const Icon(Icons.add),

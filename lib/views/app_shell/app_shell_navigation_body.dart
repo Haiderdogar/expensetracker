@@ -1,3 +1,4 @@
+import '../../widgets/expensee_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -10,18 +11,28 @@ import 'app_shell_providers.dart';
 class AppShellNavigationBody extends ConsumerWidget {
   const AppShellNavigationBody({super.key});
 
-  static const _screens = [DashboardScreen(), TransactionsScreen(), AnalyticsScreen(), BudgetsScreen()];
+  static const _screens = [
+    DashboardScreen(),
+    TransactionsScreen(),
+    AnalyticsScreen(),
+    BudgetsScreen(),
+  ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final index = ref.watch(appShellNavigationIndexProvider);
     final visited = ref.watch(appShellVisitedIndexesProvider);
-    return IndexedStack(
-      index: index,
-      children: [
-        for (var i = 0; i < _screens.length; i++)
-          visited.contains(i) ? _screens[i] : const SizedBox.shrink(),
-      ],
+    return MotionEntrance(
+      trigger: index,
+      child: IndexedStack(
+        index: index,
+        children: [
+          for (var i = 0; i < _screens.length; i++)
+            visited.contains(i)
+                ? TickerMode(enabled: i == index, child: _screens[i])
+                : const SizedBox.shrink(),
+        ],
+      ),
     );
   }
 }

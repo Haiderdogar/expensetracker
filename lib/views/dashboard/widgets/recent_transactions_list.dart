@@ -4,16 +4,17 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_strings.dart';
+import '../../../core/router/app_router.dart';
 import '../../../core/utils/app_snackbars.dart';
 import '../../../core/utils/error_handler.dart';
 import '../../../core/utils/formatters.dart';
-import '../../../core/router/app_router.dart';
-import '../../../models/transaction_model.dart';
-import '../../../providers/transaction_provider.dart';
 import '../../../features/wallet_currency/providers/wallet_provider.dart';
+import '../../../models/transaction_model.dart';
+import '../../../providers/auth_provider.dart';
+import '../../../providers/transaction_provider.dart';
 import '../../../widgets/shimmer_loader.dart';
-import '../dashboard_ui_providers.dart';
 import '../../transactions/widgets/transaction_tile.dart';
+import '../dashboard_ui_providers.dart';
 
 class RecentTransactionsList extends ConsumerWidget {
   const RecentTransactionsList({super.key});
@@ -220,7 +221,7 @@ class RecentTransactionsList extends ConsumerWidget {
   }
 }
 
-class _DashboardDaySection extends StatelessWidget {
+class _DashboardDaySection extends ConsumerWidget {
   const _DashboardDaySection({
     required this.date,
     required this.transactions,
@@ -234,7 +235,9 @@ class _DashboardDaySection extends StatelessWidget {
   final double topPadding;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hidden = ref.watch(dashboardBalanceHiddenProvider);
+    final symbol = ref.watch(currencySymbolProvider).value ?? r'$';
     final scheme = Theme.of(context).colorScheme;
     double dailyNet = 0;
     for (final transaction in transactions) {
@@ -244,12 +247,12 @@ class _DashboardDaySection extends StatelessWidget {
     }
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
           padding: EdgeInsets.fromLTRB(20, topPadding, 20, 8),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
             children: [
               Text(
                 Formatters.smartDate(date),
@@ -261,7 +264,9 @@ class _DashboardDaySection extends StatelessWidget {
                 ),
               ),
               Text(
-                '${dailyNet >= 0 ? '+' : '-'}${Formatters.dashboardCurrency(dailyNet.abs())}',
+                hidden
+                    ? '••••'
+                    : '${dailyNet >= 0 ? '+' : '-'}${Formatters.dashboardCurrency(dailyNet.abs(), symbol: symbol)}',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
@@ -278,6 +283,7 @@ class _DashboardDaySection extends StatelessWidget {
             transaction: transaction,
             onTap: () => onTransactionTap(transaction),
             showWalletName: false,
+            hideAmount: hidden,
           ),
         ),
       ],
@@ -302,6 +308,8 @@ List<TransactionModel> filterRecentTransactions(
   };
   return transactions.where((transaction) {
     final date = DateTime.tryParse(transaction.date);
-    return date != null && !date.isBefore(cutoff);
+    return date != null &&
+        !date.isBefore(cutoff) &&
+        date.isBefore(DateTime(today.year, today.month, today.day + 1));
   }).toList();
 }

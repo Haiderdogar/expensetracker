@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/utils/formatters.dart';
 import '../../../providers/budget_provider.dart';
 import '../budgets_ui_providers.dart';
 
@@ -34,7 +35,7 @@ class BudgetTileMenu extends ConsumerWidget {
       context: context,
       builder: (dialogContext) => _EditBudgetDialog(
         categoryName: progress.categoryName,
-        initialAmount: progress.budget.amount.toStringAsFixed(0),
+        initialAmount: Formatters.amountInput(progress.budget.amount),
       ),
     );
 
@@ -51,19 +52,19 @@ class BudgetTileMenu extends ConsumerWidget {
     }
 
     try {
-      await ref.read(budgetsProvider.notifier).upsert(
-            progress.budget.copyWith(amount: parsedAmount),
-          );
+      await ref
+          .read(budgetsProvider.notifier)
+          .upsert(progress.budget.copyWith(amount: parsedAmount));
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Budget updated')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Budget updated')));
       }
     } catch (error) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to update: $error')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Failed to update: $error')));
       }
     }
   }
@@ -92,15 +93,15 @@ class BudgetTileMenu extends ConsumerWidget {
     try {
       await ref.read(budgetsProvider.notifier).delete(progress.budget.id);
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Budget deleted')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Budget deleted')));
       }
     } catch (error) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to delete: $error')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Failed to delete: $error')));
       }
     }
   }

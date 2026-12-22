@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../providers/budget_provider.dart';
 import '../../providers/category_provider.dart';
 import '../../providers/transaction_provider.dart';
 import '../../features/wallet_currency/providers/wallet_provider.dart';
 import 'widgets/dashboard_app_bar.dart';
+import 'widgets/dashboard_budget.dart';
 import 'widgets/dashboard_summary_card.dart';
 import 'widgets/recent_transactions_header.dart';
 import 'widgets/recent_transactions_list.dart';
@@ -24,8 +26,7 @@ class DashboardScreen extends StatelessWidget {
 class _DashboardRefreshBody extends ConsumerWidget {
   const _DashboardRefreshBody();
 
-  // Leave room for the standard 56px FAB, its 16px margin, and a 16px gap
-  // between the final transaction and the button.
+  // Keep the last list item clear of the navigation dock.
   static const _floatingActionButtonClearance = 88.0;
 
   @override
@@ -36,6 +37,7 @@ class _DashboardRefreshBody extends ConsumerWidget {
           ref.read(walletsProvider.notifier).refresh(),
           ref.read(transactionsProvider.notifier).refresh(),
           ref.read(categoriesProvider.notifier).refresh(),
+          ref.read(budgetsProvider.notifier).refresh(),
         ]);
       },
       child: CustomScrollView(
@@ -48,6 +50,8 @@ class _DashboardRefreshBody extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   DashboardSummaryCard(),
+                  SizedBox(height: 10),
+                  DashboardBudget(),
                   SizedBox(height: 5),
                   RecentTransactionsHeader(),
                 ],
