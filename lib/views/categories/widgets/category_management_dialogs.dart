@@ -1,29 +1,76 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../core/utils/app_snackbars.dart';
 import '../../../core/utils/error_handler.dart';
 import '../../../providers/category_provider.dart';
+import '../../../widgets/app_surfaces.dart';
 
-Future<void> addCategory(BuildContext context, WidgetRef ref) async {
-  final type = await showModalBottomSheet<String>(context: context, builder: (sheet) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [ListTile(leading: const Icon(Icons.trending_up_rounded), title: const Text('Income category'), onTap: () => Navigator.pop(sheet, 'income')), ListTile(leading: const Icon(Icons.trending_down_rounded), title: const Text('Expense category'), onTap: () => Navigator.pop(sheet, 'expense'))])));
-  if (type == null || !context.mounted) return;
-  final name = await showCategoryInput(context);
-  if (name == null || !context.mounted) return;
+Future<String?> addCategory(BuildContext context, WidgetRef ref) async {
+  final type = await showModalBottomSheet<String>(
+    context: context,
+    useSafeArea: true,
+    isScrollControlled: true,
+    builder: (sheet) => SafeArea(
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SheetHeader('New category'),
+            for (final income in [false, true])
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 5,
+                ),
+                leading: SurfaceIcon(
+                  income ? Icons.south_west_rounded : Icons.north_east_rounded,
+                  color: income ? null : Theme.of(sheet).colorScheme.error,
+                ),
+                title: Text(income ? 'Income category' : 'Expense category'),
+                trailing: const Icon(Icons.chevron_right_rounded, size: 20),
+                onTap: () =>
+                    Navigator.pop(sheet, income ? 'income' : 'expense'),
+              ),
+            const SizedBox(height: 18),
+          ],
+        ),
+      ),
+    ),
+  );
+  if (type == null || !context.mounted) return null;
+  final name = await showNamePrompt(context, title: 'New $type category');
+  if (name == null || !context.mounted) return null;
   try {
-    await ref.read(categoriesProvider.notifier).create(name: name, type: type, icon: type == 'income' ? 'work' : 'shopping_bag', color: type == 'income' ? '#22C55E' : '#EF4444');
-    if (context.mounted) showSuccessSnackBar(context, 'Category added successfully');
-  } catch (error) { if (context.mounted) showError(context, error); }
+    await ref
+        .read(categoriesProvider.notifier)
+        .create(
+          name: name,
+          type: type,
+          icon: type == 'income' ? 'work' : 'shopping_bag',
+          color: type == 'income' ? '#22C55E' : '#EF4444',
+        );
+    if (context.mounted) {
+      showSuccessSnackBar(context, 'Category added successfully');
+    }
+    return type;
+  } catch (error) {
+    if (context.mounted) showError(context, error);
+    return null;
+  }
 }
 
-Future<String?> showCategoryInput(BuildContext context) {
-  final category = TextEditingController();
-  return showDialog<String>(context: context, builder: (dialog) => AlertDialog(title: const Text('New category'), content: TextField(controller: category, autofocus: true, decoration: const InputDecoration(labelText: 'Category name')), actions: [TextButton(onPressed: () => Navigator.pop(dialog), child: const Text('Cancel')), FilledButton(onPressed: () { final name = category.text.trim(); if (name.isNotEmpty) Navigator.pop(dialog, name); }, child: const Text('Save'))]));
-}
+Future<String?> showNameDialog(
+  BuildContext context,
+  String title, {
+  String? initialName,
+}) => showNamePrompt(context, title: title, initialName: initialName);
 
-Future<String?> showNameDialog(BuildContext context, String title, {String? initialName}) {
-  final controller = TextEditingController(text: initialName ?? '');
-  return showDialog<String>(context: context, builder: (dialog) => AlertDialog(title: Text(title), content: TextField(controller: controller, autofocus: true, decoration: const InputDecoration(labelText: 'Name')), actions: [TextButton(onPressed: () => Navigator.pop(dialog), child: const Text('Cancel')), FilledButton(onPressed: () { final name = controller.text.trim(); if (name.isNotEmpty) Navigator.pop(dialog, name); }, child: const Text('Save'))]));
-}
-
-Future<bool> confirmDelete(BuildContext context, String title, String message) async => await showDialog<bool>(context: context, builder: (dialog) => AlertDialog(title: Text(title), content: Text(message), actions: [TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Delete'))])) ?? false;
-void showError(BuildContext context, Object error) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ErrorHandler.message(error))));
+Future<bool> confirmDelete(
+  BuildContext context,
+  String title,
+  String message,
+) => confirmAction(context, title: title, message: message);
+void showError(BuildContext context, Object error) => ScaffoldMessenger.of(
+  context,
+).showSnackBar(SnackBar(content: Text(ErrorHandler.message(error))));

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/app_startup.dart';
 import '../../features/app_lock/screens/auth_screen.dart';
 import '../../features/app_lock/screens/lock_setup_screen.dart';
-import '../../app/app_startup.dart';
 import '../../models/note_model.dart';
 import '../../models/transaction_model.dart';
 import '../../views/app_shell.dart';
@@ -37,9 +37,8 @@ final GoRouter appRouter = GoRouter(
   routes: [
     GoRoute(
       path: AppRoutes.bootstrap,
-      builder: (context, _) => AppStartupScreen(
-        onDashboard: () => context.go(AppRoutes.shell),
-      ),
+      builder: (context, _) =>
+          AppStartupScreen(onDashboard: () => context.go(AppRoutes.shell)),
     ),
     GoRoute(
       path: AppRoutes.pinSetup,
@@ -61,8 +60,8 @@ final GoRouter appRouter = GoRouter(
     ),
     ShellRoute(
       builder: (_, state, child) => AppShellRoute(
-        child: child,
         isHome: state.uri.path == AppRoutes.shell,
+        child: child,
       ),
       routes: [
         GoRoute(
@@ -96,8 +95,9 @@ final GoRouter appRouter = GoRouter(
       path: AppRoutes.transactionEditor,
       builder: (_, state) {
         final extra = state.extra;
-        if (extra is TransactionModel)
+        if (extra is TransactionModel) {
           return AddTransactionScreen(transaction: extra);
+        }
         return AddTransactionScreen(initialType: extra as String?);
       },
     ),

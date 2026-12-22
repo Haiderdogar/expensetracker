@@ -39,8 +39,9 @@ IconData categoryIconFromName(String name) {
 }
 
 Color categoryColorFromHex(String hex) {
-  final value = hex.replaceFirst('#', '');
-  return Color(int.parse('FF$value', radix: 16));
+  final value = hex.trim().replaceFirst('#', '');
+  final rgb = value.length == 6 ? int.tryParse(value, radix: 16) : null;
+  return Color(0xff000000 | (rgb ?? 0x56726a));
 }
 
 const List<String> commonCategoryPriorityKeywords = [
@@ -78,7 +79,9 @@ List<CategoryModel> sortCategories(
   int score(CategoryModel c) {
     final count = usageCounts[c.id] ?? 0;
     final name = c.name.toLowerCase().trim();
-    final idx = commonCategoryPriorityKeywords.indexWhere((k) => name.contains(k));
+    final idx = commonCategoryPriorityKeywords.indexWhere(
+      (k) => name.contains(k),
+    );
     int pts = count * 1000;
     if (idx != -1) {
       pts += (100 - idx);

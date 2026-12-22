@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_strings.dart';
+import '../../../widgets/app_surfaces.dart';
+import '../../../widgets/expensee_motion.dart';
 import '../../google_sign_in/providers/auth_provider.dart';
 import '../providers/auth_flow.dart';
 import '../providers/auth_ui_providers.dart';
@@ -24,26 +26,30 @@ class AuthPinInput extends ConsumerWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth.clamp(240.0, 390.0).toDouble();
-        final buttonSize = (width * 0.24).clamp(66.0, 88.0).toDouble();
-        final gap = (width * 0.035).clamp(8.0, 12.0).toDouble();
+        final buttonSize = (width * 0.21).clamp(52.0, 76.0).toDouble();
+        final gap = (width * 0.05).clamp(10.0, 18.0).toDouble();
 
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _PinIndicators(
-              pin: state.pin,
-              isSubmitting: state.isSubmitting,
-              colors: colors,
-            ),
-            const SizedBox(height: 12),
             if (!state.isBiometricMode)
-              _NumberPad(
+              _PinIndicators(
+                pin: state.pin,
+                isSubmitting: state.isSubmitting,
+                colors: colors,
+              ),
+            const SizedBox(height: 30),
+            Visibility(
+              visible: !state.isBiometricMode,
+              maintainState: true,
+              child: _NumberPad(
                 config: config,
                 buttonSize: buttonSize,
                 gap: gap,
                 biometricEnabled: biometricEnabled,
                 biometricIcon: biometricIcon,
               ),
+            ),
             if (state.isRecoveringPin) ...[
               const SizedBox(height: 18),
               const LinearProgressIndicator(minHeight: 3),
@@ -115,12 +121,14 @@ class _NumberPad extends ConsumerWidget {
             SizedBox(
               width: buttonSize + gap,
               child: config.isUnlock && biometricEnabled
-                  ? _PadButton(
-                      size: buttonSize,
-                      icon: biometricIcon,
-                      enabled: !disabled,
-                      onTap: () =>
-                          AuthFlow.promptBiometric(context, ref, config),
+                  ? Center(
+                      child: _PadButton(
+                        size: buttonSize,
+                        icon: biometricIcon,
+                        enabled: !disabled,
+                        onTap: () =>
+                            AuthFlow.promptBiometric(context, ref, config),
+                      ),
                     )
                   : const SizedBox.shrink(),
             ),
@@ -136,7 +144,7 @@ class _NumberPad extends ConsumerWidget {
             SizedBox(
               width: buttonSize + gap,
               child: Align(
-                alignment: Alignment.centerRight,
+                alignment: Alignment.center,
                 child: _PadButton(
                   size: buttonSize,
                   icon: Icons.backspace_outlined,
@@ -161,31 +169,19 @@ class _NumberPad extends ConsumerWidget {
     );
   }
 
-  void _showForgotPinDialog(BuildContext context, WidgetRef ref) {
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: const Text('Forgot PIN?'),
-        content: const Text(
-          'Verify this device and your Google account before creating a new PIN. '
-          'Your expense data will not be deleted.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text(AppStrings.cancel),
-          ),
-          FilledButton(
-            onPressed: () {
-              Navigator.of(dialogContext).pop();
-              AuthFlow.recoverForgottenPin(context, ref, config);
-            },
-            child: const Text('Reset PIN'),
-          ),
-        ],
-      ),
+  Future<void> _showForgotPinDialog(BuildContext context, WidgetRef ref) async {
+    final reset = await confirmAction(
+      context,
+      title: 'Forgot PIN?',
+      confirm: 'Reset PIN',
+      icon: Icons.lock_reset_rounded,
+      destructive: false,
+      message:
+          'Verify this device and your Google account to create a new PIN. Your expense data will stay intact.',
     );
+    if (context.mounted && reset) {
+      AuthFlow.recoverForgottenPin(context, ref, config);
+    }
   }
 }
 
@@ -206,43 +202,44 @@ class _PadButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final colors = Theme.of(context).colorScheme;
     return Semantics(
       button: true,
       enabled: enabled,
-      label: label ?? 'Biometric authentication',
+      excludeSemantics: true,
+      label:
+          label ??
+          (icon == Icons.backspace_outlined
+              ? 'Delete digit'
+              : 'Biometric authentication'),
+      onTap: enabled ? onTap : null,
       child: Material(
-        color: Colors.transparent,
+        color: icon == null
+            ? colors.surfaceContainerHighest.withValues(
+                alpha: enabled ? .8 : .4,
+              )
+            : Colors.transparent,
+        shape: const CircleBorder(),
         child: InkWell(
+          customBorder: const CircleBorder(),
           onTap: enabled
               ? () {
-                  HapticFeedback.lightImpact();
+                  HapticFeedback.selectionClick();
                   onTap();
                 }
               : null,
-          borderRadius: BorderRadius.circular(size / 2),
-          child: Ink(
-            width: size,
-            height: size,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: enabled
-                  ? colors.surfaceContainerHighest.withValues(alpha: 0.72)
-                  : colors.surfaceContainerHighest.withValues(alpha: 0.35),
-              border: Border.all(
-                color: colors.outlineVariant.withValues(alpha: 0.65),
-              ),
-            ),
+          child: SizedBox.square(
+            dimension: size,
             child: Center(
               child: icon != null
-                  ? Icon(icon, size: size * 0.34, color: colors.onSurface)
-                  : Text(
-                      label!,
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        fontSize: size * 0.34,
-                        fontWeight: FontWeight.bold,
-                        height: 1.1,
+                  ? Icon(icon, size: 26, color: colors.onSurface)
+                  : FittedBox(
+                      child: Text(
+                        label!,
+                        style: TextStyle(
+                          fontSize: size * .38,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
             ),
@@ -274,61 +271,32 @@ class _PinIndicators extends StatelessWidget {
       );
     }
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final boxWidth = ((constraints.maxWidth - 32) / 4)
-            .clamp(48.0, 62.0)
-            .toDouble();
-
-        return Row(
+    return Semantics(
+      label: '${pin.length} of 4 digits entered',
+      child: SizedBox(
+        height: 28,
+        child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: List.generate(4, (index) {
             final filled = index < pin.length;
-            return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                curve: Curves.easeOutBack,
-                width: boxWidth,
-                height: boxWidth,
-                decoration: BoxDecoration(
-                  color: filled
-                      ? colors.primary.withValues(alpha: 0.12)
-                      : colors.surfaceContainerHighest.withValues(alpha: 0.28),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: filled
-                        ? colors.primary
-                        : colors.outlineVariant.withValues(alpha: 0.8),
-                    width: filled ? 1.8 : 1.5,
-                  ),
-                  boxShadow: filled
-                      ? [
-                          BoxShadow(
-                            color: colors.primary.withValues(alpha: 0.25),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
-                          ),
-                        ]
-                      : null,
-                ),
-                child: Center(
-                  child: filled
-                      ? Container(
-                          width: 14,
-                          height: 14,
-                          decoration: BoxDecoration(
-                            color: colors.primary,
-                            shape: BoxShape.circle,
-                          ),
-                        )
-                      : null,
+            return AnimatedContainer(
+              duration: motionTime(context, 140),
+              curve: Curves.easeOut,
+              width: 16,
+              height: 16,
+              margin: const EdgeInsets.symmetric(horizontal: 10),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: filled ? colors.primary : Colors.transparent,
+                border: Border.all(
+                  color: filled ? colors.primary : colors.outline,
+                  width: 1.5,
                 ),
               ),
             );
           }),
-        );
-      },
+        ),
+      ),
     );
   }
 }

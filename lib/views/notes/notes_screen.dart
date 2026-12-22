@@ -21,18 +21,29 @@ class NotesScreen extends StatelessWidget {
               )
             : null,
         title: const Text(AppStrings.notes),
-        actions: const [NotesRefreshButton()],
-      ),
-      floatingActionButton: const NotesAddButton(),
-      body: const Column(
-        children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
-            child: NotesSearchField(),
-          ),
-          SizedBox(height: 24),
-          Expanded(child: NotesList()),
+        actions: const [
+          NotesRefreshButton(),
+          NotesAddButton(),
+          SizedBox(width: 8),
         ],
+      ),
+
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 680),
+            child: const Column(
+              children: [
+                Padding(
+                  padding: EdgeInsets.fromLTRB(20, 8, 20, 0),
+                  child: NotesSearchField(),
+                ),
+                SizedBox(height: 6),
+                Expanded(child: NotesList()),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

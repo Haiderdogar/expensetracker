@@ -11,6 +11,7 @@ import '../../../models/transaction_model.dart';
 import '../../../models/wallet_model.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/category_provider.dart';
+import '../../../widgets/app_surfaces.dart';
 import '../../../widgets/category_badge.dart';
 
 class TransactionTile extends ConsumerWidget {
@@ -25,7 +26,7 @@ class TransactionTile extends ConsumerWidget {
 
   final TransactionModel transaction;
   final VoidCallback? onTap;
-  final VoidCallback? onDelete;
+  final Future<void> Function()? onDelete;
   final bool showWalletName, hideAmount;
 
   @override
@@ -43,7 +44,10 @@ class TransactionTile extends ConsumerWidget {
     final color = category == null
         ? AppColors.gray400
         : categoryColorFromHex(category.color);
-    final icon = category == null
+    final transfer = transaction.type == 'transfer';
+    final icon = transfer
+        ? Icons.swap_horiz_rounded
+        : category == null
         ? Icons.receipt_rounded
         : categoryIconFromName(category.icon);
 
@@ -123,7 +127,11 @@ class TransactionTile extends ConsumerWidget {
                   child: Text(
                     hideAmount
                         ? '••••'
-                        : '${income ? "+" : "-"}${Formatters.dashboardCurrency(transaction.amount, symbol: symbol)}',
+                        : '${transfer
+                              ? "⇄ "
+                              : income
+                              ? "+"
+                              : "-"}${Formatters.dashboardCurrency(transaction.amount, symbol: symbol)}',
                     style: TextStyle(
                       fontSize: 15.5,
                       letterSpacing: -.3,
@@ -145,32 +153,14 @@ class TransactionTile extends ConsumerWidget {
         key: Key('tx_${transaction.id}'),
         direction: DismissDirection.endToStart,
         confirmDismiss: (_) async {
-          final confirmed = await showDialog<bool>(
-            context: context,
-            builder: (ctx) => AlertDialog(
-              title: const Text('Delete transaction?'),
-              content: Text(
-                'Are you sure you want to delete this ${transaction.isIncome ? 'income' : 'expense'} transaction of ${Formatters.dashboardCurrency(transaction.amount, symbol: symbol)}?',
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(ctx).pop(false),
-                  child: const Text('Cancel'),
-                ),
-                TextButton(
-                  onPressed: () => Navigator.of(ctx).pop(true),
-                  child: const Text(
-                    'Delete',
-                    style: TextStyle(color: AppColors.expenseRed),
-                  ),
-                ),
-              ],
-            ),
+          final confirmed = await confirmAction(
+            context,
+            title: 'Delete transaction?',
+            message:
+                'Remove this ${transaction.isIncome ? 'income' : 'expense'} of ${Formatters.dashboardCurrency(transaction.amount, symbol: symbol)} from your history?',
           );
-          if (confirmed == true) {
-            onDelete!();
-            return true;
-          }
+          if (confirmed && context.mounted) await onDelete!();
+          // The provider removes the row only after local storage succeeds.
           return false;
         },
         background: Container(
@@ -221,4 +211,42 @@ WalletModel? _walletFor(List<WalletModel>? wallets, String walletId) {
     if (wallet.id == walletId) return wallet;
   }
   return null;
+}
+
+Future<void> showTransferDetails(
+  BuildContext context,
+  TransactionModel transaction,
+  String symbol,
+) async {
+  final date = DateTime.tryParse(transaction.date);
+  await showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      scrollable: true,
+      title: const Text('Transfer details'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            Formatters.dashboardCurrency(transaction.amount, symbol: symbol),
+            style: Theme.of(ctx).textTheme.headlineMedium,
+          ),
+          const SizedBox(height: 12),
+          Text(transaction.title, style: Theme.of(ctx).textTheme.titleMedium),
+          if (date != null) Text(Formatters.dateTime(date.toLocal())),
+          if (transaction.note?.isNotEmpty == true) ...[
+            const SizedBox(height: 14),
+            Text(transaction.note!),
+          ],
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx),
+          child: const Text('Close'),
+        ),
+      ],
+    ),
+  );
 }

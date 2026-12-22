@@ -16,7 +16,7 @@ class ProfileViewScreen extends StatelessWidget {
         leading: IconButton(
           tooltip: 'Back',
           icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: context.pop,
+          onPressed: () => context.pop(),
         ),
         title: const Text(AppStrings.profile),
         backgroundColor: colors.surface,

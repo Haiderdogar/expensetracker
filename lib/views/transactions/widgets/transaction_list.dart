@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/router/app_router.dart';
 import '../../../core/utils/app_snackbars.dart';
 import '../../../core/utils/formatters.dart';
-import '../../../core/router/app_router.dart';
 import '../../../models/transaction_model.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/transaction_provider.dart';
@@ -97,17 +96,13 @@ class _TransactionContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Group transactions by date string (yyyy-MM-dd)
     final grouped = <String, List<TransactionModel>>{};
     for (final transaction in transactions) {
-      final key = DateFormat(
-        'yyyy-MM-dd',
-      ).format(DateTime.parse(transaction.date));
+      final date = DateTime.tryParse(transaction.date);
+      final key = date == null ? '' : Formatters.isoDate(date);
       grouped.putIfAbsent(key, () => []).add(transaction);
     }
-
-    final keys = grouped.keys.toList();
-
+    final keys = grouped.keys.toList()..sort((a, b) => b.compareTo(a));
     return CustomScrollView(
       slivers: [
         SliverPadding(
@@ -116,7 +111,7 @@ class _TransactionContent extends StatelessWidget {
             delegate: SliverChildBuilderDelegate((context, index) {
               final dateKey = keys[index];
               final dayItems = grouped[dateKey]!;
-              final dateObj = DateTime.tryParse(dateKey) ?? DateTime.now();
+              final dateObj = DateTime.tryParse(dateKey);
 
               return _DaySection(
                 key: ValueKey(dateKey),
@@ -138,7 +133,7 @@ class _DaySection extends ConsumerWidget {
     required this.transactions,
   });
 
-  final DateTime date;
+  final DateTime? date;
   final List<TransactionModel> transactions;
 
   @override
@@ -149,7 +144,9 @@ class _DaySection extends ConsumerWidget {
     // Calculate daily net
     double dailyNet = 0;
     for (final t in transactions) {
-      dailyNet += t.isIncome ? t.amount : -t.amount;
+      if (t.isIncome || t.isExpense) {
+        dailyNet += t.isIncome ? t.amount : -t.amount;
+      }
     }
 
     return Column(
@@ -164,7 +161,7 @@ class _DaySection extends ConsumerWidget {
             runSpacing: 4,
             children: [
               Text(
-                Formatters.smartDate(date),
+                date == null ? 'Unknown date' : Formatters.smartDate(date!),
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w500,
@@ -186,8 +183,12 @@ class _DaySection extends ConsumerWidget {
           (transaction) => TransactionTile(
             key: ValueKey(transaction.id),
             transaction: transaction,
-            onTap: () => _openTransaction(context, transaction),
-            onDelete: () => _deleteTransaction(context, ref, transaction),
+            onTap: transaction.type == 'transfer'
+                ? () => showTransferDetails(context, transaction, symbol)
+                : () => _openTransaction(context, transaction),
+            onDelete: transaction.type == 'transfer'
+                ? null
+                : () => _deleteTransaction(context, ref, transaction),
             showWalletName: false,
           ),
         ),
@@ -217,24 +218,47 @@ class _DaySection extends ConsumerWidget {
     WidgetRef ref,
     TransactionModel transaction,
   ) async {
+    // Deleting the last item also disposes the entire day section.
+    final container = ProviderScope.containerOf(context, listen: false);
+    final messenger = ScaffoldMessenger.of(context);
+    final userId = ref.read(currentUserIdProvider);
+    final notifier = ref.read(transactionsProvider.notifier);
     try {
-      await ref.read(transactionsProvider.notifier).delete(transaction.id);
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text('Transaction deleted'),
-            action: SnackBarAction(
-              label: 'Undo',
-              onPressed: () {
-                ref.read(transactionsProvider.notifier).add(transaction);
-              },
-            ),
-          ),
-        );
+      await notifier.delete(transaction.id);
+      if (!messenger.mounted ||
+          container.read(currentUserIdProvider) != userId) {
+        return;
       }
+      messenger.showSnackBar(
+        SnackBar(
+          content: const Text('Transaction deleted'),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () async {
+              if (!messenger.mounted ||
+                  container.read(currentUserIdProvider) != userId) {
+                return;
+              }
+              try {
+                await container
+                    .read(transactionsProvider.notifier)
+                    .add(transaction);
+              } catch (_) {
+                if (messenger.mounted) {
+                  messenger.showSnackBar(
+                    const SnackBar(
+                      content: Text('Couldn’t restore this transaction.'),
+                    ),
+                  );
+                }
+              }
+            },
+          ),
+        ),
+      );
     } catch (_) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+      if (messenger.mounted) {
+        messenger.showSnackBar(
           const SnackBar(content: Text('Failed to delete transaction')),
         );
       }
@@ -253,7 +277,7 @@ class _EmptyState extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
 
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 40),
         child: Column(
           mainAxisSize: MainAxisSize.min,

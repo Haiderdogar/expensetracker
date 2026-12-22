@@ -1,15 +1,16 @@
+import 'package:expensetracker/app/app_startup.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:local_auth/local_auth.dart';
 import 'package:go_router/go_router.dart';
+import 'package:local_auth/local_auth.dart';
 
-import 'package:expensetracker/app/app_startup.dart';
-import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/router/app_router.dart';
-import '../../google_sign_in/providers/auth_provider.dart';
+import '../../../widgets/app_surfaces.dart';
+import '../../../widgets/custom_button.dart';
 import '../../google_sign_in/providers/auth_provider.dart' as auth_provider;
+import '../../google_sign_in/providers/auth_provider.dart';
 import 'auth_ui_providers.dart';
 
 class AuthFlow {
@@ -35,7 +36,9 @@ class AuthFlow {
     String digit,
   ) {
     final state = _refreshCooldown(ref, config);
-    if (state.isRecoveringPin) return;
+    if (state.isRecoveringPin || state.isSubmitting || state.isBiometricMode) {
+      return;
+    }
     if (isCoolingDown(state)) {
       showMessage(context, AppStrings.pinCooldown);
       return;
@@ -51,9 +54,11 @@ class AuthFlow {
   }
 
   static void backspace(WidgetRef ref, AuthScreenConfig config) {
-    HapticFeedback.selectionClick();
     final state = ref.read(authUiStateProvider(config));
-    if (state.isRecoveringPin || isCoolingDown(state) || state.pin.isEmpty) {
+    if (state.isRecoveringPin ||
+        state.isSubmitting ||
+        isCoolingDown(state) ||
+        state.pin.isEmpty) {
       return;
     }
     final pin = state.pin.substring(0, state.pin.length - 1);
@@ -76,8 +81,8 @@ class AuthFlow {
     AuthScreenConfig config,
   ) async {
     var state = _refreshCooldown(ref, config);
-    if (state.isRecoveringPin) return;
-    if (state.isSubmitting || state.pin.length != 4) return;
+    if (state.isRecoveringPin || state.isSubmitting) return;
+    if (state.pin.length != 4) return;
     if (isCoolingDown(state)) {
       showMessage(context, AppStrings.pinCooldown);
       return;
@@ -120,8 +125,18 @@ class AuthFlow {
         }
         await ref.read(authControllerProvider.notifier).setupPin(state.pin);
         if (!context.mounted) return;
-        if (config.offerBiometricAfterSetup)
-          await offerBiometric(context, ref, config);
+        if (config.offerBiometricAfterSetup) {
+          try {
+            await offerBiometric(context, ref, config);
+          } catch (_) {
+            if (context.mounted) {
+              showMessage(
+                context,
+                'PIN saved. You can set up biometrics later in Settings.',
+              );
+            }
+          }
+        }
         if (!context.mounted) return;
         context.go(AppRoutes.shell);
         return;
@@ -135,6 +150,14 @@ class AuthFlow {
         finish(context);
       } else {
         await wrongPin(context, ref, config);
+      }
+    } catch (_) {
+      if (context.mounted) {
+        clearPin(ref, config);
+        showMessage(
+          context,
+          'Unable to verify or save the PIN. Please try again.',
+        );
       }
     } finally {
       if (context.mounted) {
@@ -157,7 +180,7 @@ class AuthFlow {
     final coolingDown = failures >= 5;
     ref.read(authUiStateProvider(config).notifier).state = state.copyWith(
       pin: '',
-      failures: coolingDown ? failures : failures,
+      failures: failures,
       cooldownUntil: coolingDown
           ? DateTime.now().add(const Duration(seconds: 30))
           : null,
@@ -180,7 +203,15 @@ class AuthFlow {
     ref.read(authUiStateProvider(config).notifier).state = state.copyWith(
       didPromptBiometric: true,
     );
-    final enabled = await ref.read(biometricEnabledProvider.future);
+    bool enabled;
+    try {
+      enabled = await ref.read(biometricEnabledProvider.future);
+    } catch (_) {
+      if (context.mounted) {
+        showMessage(context, 'Biometrics are unavailable. Use your PIN.');
+      }
+      return;
+    }
     if (!context.mounted) return;
     if (enabled) await promptBiometric(context, ref, config);
   }
@@ -200,9 +231,14 @@ class AuthFlow {
       isBiometricMode: true,
       biometricType: type,
     );
-    final success = await ref
-        .read(authControllerProvider.notifier)
-        .authenticateWithBiometric();
+    bool success;
+    try {
+      success = await ref
+          .read(authControllerProvider.notifier)
+          .authenticateWithBiometric();
+    } catch (_) {
+      success = false;
+    }
     if (!context.mounted) return;
     if (success) {
       ref.invalidate(appStartupControllerProvider);
@@ -234,40 +270,46 @@ class AuthFlow {
     if (!await ref
             .read(authControllerProvider.notifier)
             .isBiometricAvailable() ||
-        !context.mounted)
+        !context.mounted) {
       return;
+    }
     final enable = await showModalBottomSheet<bool>(
       context: context,
-      builder: (sheetContext) => Padding(
-        padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.fingerprint,
-              size: 48,
-              color: AppColors.primaryEmerald,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              AppStrings.enableBiometricTitle,
-              style: Theme.of(sheetContext).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              AppStrings.enableBiometricBody,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 24),
-            FilledButton(
-              onPressed: () => Navigator.of(sheetContext).pop(true),
-              child: const Text(AppStrings.enableBiometric),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(sheetContext).pop(false),
-              child: const Text(AppStrings.notNow),
-            ),
-          ],
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (sheetContext) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SheetHeader(AppStrings.enableBiometricTitle),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Row(
+                      children: [
+                        SurfaceIcon(Icons.fingerprint_rounded, size: 52),
+                        SizedBox(width: 14),
+                        Expanded(child: Text(AppStrings.enableBiometricBody)),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+                    CustomButton(
+                      label: AppStrings.enableBiometric,
+                      onPressed: () => Navigator.pop(sheetContext, true),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.pop(sheetContext, false),
+                      child: const Text(AppStrings.notNow),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -276,7 +318,16 @@ class AuthFlow {
         await ref
             .read(authControllerProvider.notifier)
             .promptBiometric(reason: AppStrings.unlockWithBiometric)) {
-      await ref.read(authControllerProvider.notifier).enableBiometricUnlock();
+      if (!context.mounted) return;
+      final enabled = await ref
+          .read(authControllerProvider.notifier)
+          .enableBiometricUnlock();
+      if (!enabled && context.mounted) {
+        showMessage(
+          context,
+          'Unable to enable biometrics. You can try again in Settings.',
+        );
+      }
     }
   }
 
@@ -286,7 +337,7 @@ class AuthFlow {
     AuthScreenConfig config,
   ) async {
     final state = ref.read(authUiStateProvider(config));
-    if (state.isRecoveringPin) return;
+    if (state.isRecoveringPin || state.isSubmitting) return;
 
     _setRecoveryState(ref, config, true);
     showMessage(context, AppStrings.pinRecoveryInProgress);
@@ -317,7 +368,7 @@ class AuthFlow {
     } catch (e, stackTrace) {
       debugPrint('[AuthFlow] PIN recovery failed: $e\n$stackTrace');
     } finally {
-      _setRecoveryState(ref, config, false);
+      if (context.mounted) _setRecoveryState(ref, config, false);
     }
 
     if (!context.mounted) return;
@@ -340,8 +391,9 @@ class AuthFlow {
   }
 
   static void finish(BuildContext context) {
-    if (context.mounted && Navigator.of(context).canPop())
+    if (context.mounted && Navigator.of(context).canPop()) {
       Navigator.of(context).pop(true);
+    }
   }
 
   static void showMessage(

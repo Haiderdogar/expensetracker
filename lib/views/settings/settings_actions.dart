@@ -4,8 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/router/app_router.dart';
 import '../../core/utils/app_currency_picker.dart';
-import '../../providers/auth_provider.dart';
 import '../../features/wallet_currency/providers/currency_provider.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/database_provider.dart';
 
 class SettingsActions {
@@ -15,7 +15,8 @@ class SettingsActions {
     BuildContext context,
     WidgetRef ref,
   ) async {
-    showAppCurrencyPicker(
+    await showAppCurrencyPicker(
+      selectedCode: ref.read(currencyCodeProvider).value,
       context: context,
       onSelect: (currency) async {
         try {
@@ -26,6 +27,7 @@ class SettingsActions {
             database.setSetting('currency_code_$userId', currency.code),
             database.setSetting('currency_code', currency.code),
           ]);
+          if (!context.mounted) return;
           ref.invalidate(currencySymbolProvider);
           ref.invalidate(currencyCodeProvider);
           if (context.mounted) {
@@ -43,35 +45,51 @@ class SettingsActions {
     WidgetRef ref,
     bool enabled,
   ) async {
-    if (!enabled) {
-      await ref.read(secureStorageProvider).setBiometricEnabled(false);
-      ref.invalidate(biometricEnabledProvider);
-      return;
-    }
-    if (!await ref.read(pinEnabledProvider.future)) {
-      if (context.mounted) _message(context, 'Enable PIN lock first');
-      return;
-    }
-    final controller = ref.read(authControllerProvider.notifier);
-    if (!await controller.isBiometricAvailable()) {
-      if (context.mounted) {
-        _message(context, 'Biometrics are not available on this device');
+    try {
+      if (!enabled) {
+        final userId = ref.read(currentUserIdProvider);
+        if (userId.isEmpty) {
+          _message(context, 'Sign in to change your security settings.');
+          return;
+        }
+        await ref
+            .read(secureStorageProvider)
+            .setBiometricEnabled(false, userId);
+        if (context.mounted) ref.invalidate(biometricEnabledProvider);
+        return;
       }
-      return;
-    }
-    if (!await controller.promptBiometric(
-      reason: 'Confirm biometrics for Expensee',
-    )) {
-      if (context.mounted) _message(context, 'Biometric setup was cancelled');
-      return;
-    }
-    if (!await controller.enableBiometricUnlock()) {
-      if (context.mounted) {
-        _message(context, 'Failed to enable biometric authentication');
+      if (!await ref.read(pinEnabledProvider.future)) {
+        if (context.mounted) _message(context, 'Enable PIN lock first');
+        return;
       }
-      return;
+      if (!context.mounted) return;
+      final controller = ref.read(authControllerProvider.notifier);
+      if (!await controller.isBiometricAvailable()) {
+        if (context.mounted) {
+          _message(context, 'Biometrics are not available on this device');
+        }
+        return;
+      }
+      if (!context.mounted) return;
+      if (!await controller.promptBiometric(
+        reason: 'Confirm biometrics for Expensee',
+      )) {
+        if (context.mounted) _message(context, 'Biometric setup was cancelled');
+        return;
+      }
+      if (!context.mounted) return;
+      if (!await controller.enableBiometricUnlock()) {
+        if (context.mounted) {
+          _message(context, 'Failed to enable biometric authentication');
+        }
+        return;
+      }
+      if (context.mounted) ref.invalidate(biometricEnabledProvider);
+    } catch (_) {
+      if (context.mounted) {
+        _message(context, 'Couldn’t update security settings. Try again.');
+      }
     }
-    ref.invalidate(biometricEnabledProvider);
   }
 
   static Future<void> togglePin(
@@ -79,15 +97,22 @@ class SettingsActions {
     WidgetRef ref,
     bool enabled,
   ) async {
-    if (enabled) {
-      await context.push<void>(AppRoutes.pinSetup);
-      ref.invalidate(pinEnabledProvider);
-      ref.invalidate(biometricEnabledProvider);
-      return;
-    }
-    final verified = await context.push<bool>(AppRoutes.pinVerify);
-    if (verified == true) {
-      await ref.read(authControllerProvider.notifier).disablePin();
+    try {
+      if (enabled) {
+        await context.push<void>(AppRoutes.pinSetup);
+        if (!context.mounted) return;
+        ref.invalidate(pinEnabledProvider);
+        ref.invalidate(biometricEnabledProvider);
+        return;
+      }
+      final verified = await context.push<bool>(AppRoutes.pinVerify);
+      if (verified == true && context.mounted) {
+        await ref.read(authControllerProvider.notifier).disablePin();
+      }
+    } catch (_) {
+      if (context.mounted) {
+        _message(context, 'Couldn’t update security settings. Try again.');
+      }
     }
   }
 
@@ -96,12 +121,18 @@ class SettingsActions {
     WidgetRef ref,
     bool enabled,
   ) async {
-    if (!enabled) return togglePin(context, ref, true);
-    final verified = await context.push<bool>(AppRoutes.pinVerify);
-    if (verified == true && context.mounted) {
-      await context.push<void>(AppRoutes.pinSetup);
+    try {
+      if (!enabled) return togglePin(context, ref, true);
+      final verified = await context.push<bool>(AppRoutes.pinVerify);
+      if (verified == true && context.mounted) {
+        await context.push<void>(AppRoutes.pinSetup);
+      }
+      if (context.mounted) ref.invalidate(pinEnabledProvider);
+    } catch (_) {
+      if (context.mounted) {
+        _message(context, 'Couldn’t update security settings. Try again.');
+      }
     }
-    ref.invalidate(pinEnabledProvider);
   }
 
   static void _message(BuildContext context, String text) {

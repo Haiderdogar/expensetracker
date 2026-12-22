@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/formatters.dart';
 import '../../../providers/budget_provider.dart';
+import '../../../widgets/app_surfaces.dart';
 import '../budgets_ui_providers.dart';
 
 class BudgetTileMenu extends ConsumerWidget {
@@ -15,8 +16,18 @@ class BudgetTileMenu extends ConsumerWidget {
     return PopupMenuButton<String>(
       onSelected: (action) => _handleAction(context, ref, action),
       itemBuilder: (_) => const [
-        PopupMenuItem(value: 'edit', child: Text('Edit')),
-        PopupMenuItem(value: 'delete', child: Text('Delete')),
+        PopupMenuItem(
+          value: 'edit',
+          child: MenuAction(Icons.edit_outlined, 'Edit'),
+        ),
+        PopupMenuItem(
+          value: 'delete',
+          child: MenuAction(
+            Icons.delete_outline_rounded,
+            'Delete',
+            destructive: true,
+          ),
+        ),
       ],
     );
   }
@@ -39,10 +50,10 @@ class BudgetTileMenu extends ConsumerWidget {
       ),
     );
 
-    if (result == null || result.isEmpty) return;
+    if (!context.mounted || result == null || result.isEmpty) return;
 
     final parsedAmount = double.tryParse(result);
-    if (parsedAmount == null || parsedAmount <= 0) {
+    if (parsedAmount == null || !parsedAmount.isFinite || parsedAmount <= 0) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Please enter a valid positive number')),
@@ -70,26 +81,13 @@ class BudgetTileMenu extends ConsumerWidget {
   }
 
   Future<void> _delete(BuildContext context, WidgetRef ref) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete budget'),
-        content: Text('Delete budget for "${progress.categoryName}"?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+    final confirmed = await confirmAction(
+      context,
+      title: 'Delete budget?',
+      message:
+          'Remove the limit for ${progress.categoryName}? Your transactions will stay in your history.',
     );
-
-    if (confirmed != true) return;
-
+    if (!confirmed || !context.mounted) return;
     try {
       await ref.read(budgetsProvider.notifier).delete(progress.budget.id);
       if (context.mounted) {
@@ -137,30 +135,42 @@ class _EditBudgetDialogState extends State<_EditBudgetDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      scrollable: true,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-      title: Text('Edit budget for ${widget.categoryName}'),
-      content: TextField(
-        controller: _controller,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        autofocus: true,
-        textInputAction: TextInputAction.done,
-        decoration: const InputDecoration(
-          hintText: 'New budget amount',
-          labelText: 'Amount',
+    void submit() {
+      if (_key.currentState!.validate()) {
+        Navigator.of(context).pop(_controller.text.trim());
+      }
+    }
+
+    return ActionDialog(
+      icon: Icons.savings_outlined,
+      title: 'Edit budget for ${widget.categoryName}',
+      confirm: 'Save',
+      onConfirm: submit,
+      child: Form(
+        key: _key,
+        child: Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: TextFormField(
+            controller: _controller,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            autofocus: true,
+            textInputAction: TextInputAction.done,
+            onFieldSubmitted: (_) => submit(),
+            validator: (v) {
+              final value = double.tryParse(v ?? '');
+              return value == null || !value.isFinite || value <= 0
+                  ? 'Enter an amount above zero'
+                  : null;
+            },
+            decoration: const InputDecoration(
+              labelText: 'Monthly limit',
+              hintText: '0.00',
+            ),
+          ),
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(_controller.text.trim()),
-          child: const Text('Save'),
-        ),
-      ],
     );
   }
+
+  final _key = GlobalKey<FormState>();
 }

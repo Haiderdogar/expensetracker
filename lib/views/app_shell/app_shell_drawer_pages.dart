@@ -31,39 +31,41 @@ class AppShellDrawerPages extends ConsumerWidget {
       router.push<void>(route);
     }
 
-    return ListView(
+    return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12),
-      children: [
-        DrawerItem(
-          icon: Icons.person_outline_rounded,
-          label: AppStrings.profile,
-          onTap: openProfile,
-        ),
-        const SizedBox(height: 6),
-        DrawerItem(
-          icon: Icons.category_outlined,
-          label: 'Categories',
-          onTap: () => openPage(AppRoutes.categories),
-        ),
-        const SizedBox(height: 6),
-        DrawerItem(
-          icon: Icons.note_alt_outlined,
-          label: AppStrings.notes,
-          onTap: () => openPage(AppRoutes.notes),
-        ),
-        const SizedBox(height: 6),
-        DrawerItem(
-          icon: Icons.settings_outlined,
-          label: AppStrings.settings,
-          onTap: () => openPage(AppRoutes.settings),
-        ),
-        const SizedBox(height: 6),
-        DrawerItem(
-          icon: Icons.shield_outlined,
-          label: AppStrings.privacyPolicy,
-          onTap: () => openPage(AppRoutes.privacyPolicy),
-        ),
-      ],
+      child: Column(
+        children: [
+          DrawerItem(
+            icon: Icons.person_outline_rounded,
+            label: AppStrings.profile,
+            onTap: openProfile,
+          ),
+
+          DrawerItem(
+            icon: Icons.category_outlined,
+            label: 'Categories',
+            onTap: () => openPage(AppRoutes.categories),
+          ),
+
+          DrawerItem(
+            icon: Icons.note_alt_outlined,
+            label: AppStrings.notes,
+            onTap: () => openPage(AppRoutes.notes),
+          ),
+
+          DrawerItem(
+            icon: Icons.settings_outlined,
+            label: AppStrings.settings,
+            onTap: () => openPage(AppRoutes.settings),
+          ),
+
+          DrawerItem(
+            icon: Icons.shield_outlined,
+            label: AppStrings.privacyPolicy,
+            onTap: () => openPage(AppRoutes.privacyPolicy),
+          ),
+        ],
+      ),
     );
   }
 }

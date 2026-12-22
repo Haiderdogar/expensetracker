@@ -1,10 +1,10 @@
-import '../../widgets/expensee_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/constants/app_strings.dart';
 import '../../core/ads/widgets/app_banner_ad.dart';
+import '../../core/constants/app_strings.dart';
 import '../../models/transaction_model.dart';
+import '../../widgets/expensee_motion.dart';
 import 'transactions_ui_providers.dart';
 import 'widgets/transaction_delete_button.dart';
 import 'widgets/transaction_form.dart';
@@ -72,6 +72,7 @@ class _InitialTypeBinder extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!context.mounted) return;
       if (ref.read(transactionInitialTypeProvider) != initialType) {
         ref.read(transactionInitialTypeProvider.notifier).state = initialType;
       }

@@ -23,7 +23,7 @@ class TransactionsScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
+            padding: EdgeInsets.fromLTRB(20, 8, 20, 4),
             child: TransactionsFilterPanel(),
           ),
           ActiveFilterChips(),

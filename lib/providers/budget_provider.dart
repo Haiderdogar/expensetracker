@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:expensetracker/features/wallet_currency/providers/wallet_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:uuid/uuid.dart';
@@ -13,7 +14,6 @@ import 'auth_provider.dart';
 import 'category_provider.dart';
 import 'database_provider.dart';
 import 'transaction_provider.dart';
-import 'package:expensetracker/features/wallet_currency/providers/wallet_provider.dart';
 
 part 'budget_provider.g.dart';
 
@@ -59,7 +59,9 @@ class Budgets extends _$Budgets {
       final exists = current.any((b) => b.id == budgetToSave.id);
       if (exists) {
         state = AsyncData(
-          current.map((b) => b.id == budgetToSave.id ? budgetToSave : b).toList(),
+          current
+              .map((b) => b.id == budgetToSave.id ? budgetToSave : b)
+              .toList(),
         );
       } else {
         state = AsyncData([budgetToSave, ...current]);
@@ -89,13 +91,15 @@ class Budgets extends _$Budgets {
       state = AsyncData(current.where((b) => b.id != id).toList());
 
       // ── Step 3: Push soft-delete to Firestore in the background.
-      unawaited(syncRepo.pushDeleteRemote(
-        table: 'budgets',
-        userId: userId,
-        id: id,
-        walletId: old.walletId,
-        updatedAt: DateTime.now().toUtc().toIso8601String(),
-      ));
+      unawaited(
+        syncRepo.pushDeleteRemote(
+          table: 'budgets',
+          userId: userId,
+          id: id,
+          walletId: old.walletId,
+          updatedAt: DateTime.now().toUtc().toIso8601String(),
+        ),
+      );
     } catch (e) {
       throw ErrorHandler.from(e);
     }
@@ -204,16 +208,23 @@ Future<List<BudgetProgress>> monthBudgetProgress(
 
   final monthBudgets = budgets.where((b) => b.monthYear == monthKey).toList();
 
+  // Only dated expenses belong to this month's totals. A malformed legacy
+  // date should not prevent budgets for every other category from loading.
+  final spentByCategory = <String, double>{};
+  for (final item in transactions) {
+    if (!item.isExpense) continue;
+    final date = DateTime.tryParse(item.date);
+    if (date == null || date.year != month.year || date.month != month.month) {
+      continue;
+    }
+    spentByCategory.update(
+      item.categoryId,
+      (sum) => sum + item.amount,
+      ifAbsent: () => item.amount,
+    );
+  }
   return monthBudgets.map((budget) {
-    final spent = transactions
-        .where(
-          (t) =>
-              t.isExpense &&
-              t.categoryId == budget.categoryId &&
-              Formatters.monthYear(DateTime.parse(t.date)) == monthKey,
-        )
-        .fold(0.0, (s, t) => s + t.amount);
-
+    final spent = spentByCategory[budget.categoryId] ?? 0;
     final category = categories
         .where((c) => c.id == budget.categoryId)
         .firstOrNull;

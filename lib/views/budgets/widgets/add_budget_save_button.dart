@@ -12,10 +12,16 @@ class AddBudgetSaveButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isLoading = ref.watch(addBudgetLoadingProvider);
+    final amount = double.tryParse(ref.watch(addBudgetAmountProvider));
+    final valid =
+        amount != null &&
+        amount.isFinite &&
+        amount > 0 &&
+        ref.watch(addBudgetCategoryProvider) != null;
     return CustomButton(
       label: AppStrings.save,
       isLoading: isLoading,
-      onPressed: () => _save(context, ref),
+      onPressed: valid ? () => _save(context, ref) : null,
     );
   }
 
@@ -25,14 +31,14 @@ class AddBudgetSaveButton extends ConsumerWidget {
     final selectedMonth = ref.read(selectedBudgetMonthProvider);
 
     if (categoryId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a category')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Please select a category')));
       return;
     }
 
     final parsedAmount = double.tryParse(amountText);
-    if (parsedAmount == null || parsedAmount <= 0) {
+    if (parsedAmount == null || !parsedAmount.isFinite || parsedAmount <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please enter a valid budget amount')),
       );
@@ -44,6 +50,7 @@ class AddBudgetSaveButton extends ConsumerWidget {
       final existingBudgets = await ref.read(
         monthBudgetProgressProvider(selectedMonth).future,
       );
+      if (!context.mounted) return;
       if (existingBudgets.any(
         (budget) => budget.budget.categoryId == categoryId,
       )) {
@@ -57,7 +64,9 @@ class AddBudgetSaveButton extends ConsumerWidget {
         return;
       }
 
-      await ref.read(budgetsProvider.notifier).create(
+      await ref
+          .read(budgetsProvider.notifier)
+          .create(
             categoryId: categoryId,
             amount: parsedAmount,
             month: selectedMonth,
@@ -65,9 +74,9 @@ class AddBudgetSaveButton extends ConsumerWidget {
       if (context.mounted) Navigator.of(context).pop();
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Unable to save budget: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Unable to save budget: $e')));
       }
     } finally {
       if (context.mounted) {

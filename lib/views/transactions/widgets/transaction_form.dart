@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_strings.dart';
 import '../../../core/utils/category_utils.dart';
+import '../../../core/utils/error_handler.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../features/wallet_currency/providers/wallet_provider.dart';
 import '../../../models/category_model.dart';
@@ -12,10 +13,12 @@ import '../../../providers/auth_provider.dart';
 import '../../../providers/budget_provider.dart';
 import '../../../providers/category_provider.dart';
 import '../../../providers/transaction_provider.dart';
+import '../../../widgets/app_surfaces.dart';
 import '../../../widgets/category_badge.dart';
 import '../../../widgets/custom_button.dart';
 import '../../../widgets/custom_text_field.dart';
 import '../../../widgets/expensee_motion.dart';
+import '../../../widgets/transaction_type_selector.dart';
 import '../transactions_ui_providers.dart';
 
 final _amountInputFormatter = TextInputFormatter.withFunction((
@@ -55,8 +58,8 @@ class TransactionForm extends ConsumerWidget {
               // Only allow switching type when creating a new transaction.
               // When editing, the type is locked to the original transaction type.
               if (transaction == null) ...[
-                _TypeSelector(
-                  draft: draft,
+                TransactionTypeSelector(
+                  type: draft.type,
                   onChanged: (type) => _changeType(ref, draft, type),
                 ),
                 const SizedBox(height: 14),
@@ -184,17 +187,19 @@ class TransactionForm extends ConsumerWidget {
     WidgetRef ref,
     TransactionFormDraft draft,
   ) async {
+    final end = DateTime.now().add(const Duration(days: 365));
     final date = await showDatePicker(
       context: context,
       initialDate: draft.date,
-      firstDate: DateTime(2020),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
+      firstDate: draft.date.year < 2020 ? draft.date : DateTime(2020),
+      lastDate: draft.date.isAfter(end) ? draft.date : end,
     );
     if (date == null || !context.mounted) return;
     final time = await showTimePicker(
       context: context,
       initialTime: TimeOfDay.fromDateTime(draft.date),
     );
+    if (!context.mounted) return;
     final selectedTime = time ?? TimeOfDay.fromDateTime(draft.date);
     _updateDraft(
       ref,
@@ -280,42 +285,6 @@ class TransactionForm extends ConsumerWidget {
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(message)));
-  }
-}
-
-class _TypeSelector extends StatelessWidget {
-  const _TypeSelector({required this.draft, required this.onChanged});
-
-  final TransactionFormDraft draft;
-  final ValueChanged<String> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return SegmentedButton<String>(
-      showSelectedIcon: false,
-      style: SegmentedButton.styleFrom(
-        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-        selectedBackgroundColor: Theme.of(context).colorScheme.primaryContainer,
-        selectedForegroundColor: Theme.of(
-          context,
-        ).colorScheme.onPrimaryContainer,
-        foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
-        side: BorderSide.none,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        textStyle: const TextStyle(
-          fontFamily: 'Inter',
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-        ),
-        minimumSize: const Size(0, 48),
-      ),
-      segments: const [
-        ButtonSegment(value: 'expense', label: Text('Expense')),
-        ButtonSegment(value: 'income', label: Text('Income')),
-      ],
-      selected: {draft.type},
-      onSelectionChanged: (selection) => onChanged(selection.first),
-    );
   }
 }
 
@@ -422,7 +391,7 @@ class _CategorySelector extends ConsumerWidget {
                                 await showModalBottomSheet<CategoryModel>(
                                   context: context,
                                   isScrollControlled: true,
-                                  backgroundColor: Colors.transparent,
+                                  useSafeArea: true,
                                   builder: (_) => _CategoryPickerSheet(
                                     categories: sorted,
                                     type: draft.type,
@@ -521,18 +490,33 @@ class _CategorySelector extends ConsumerWidget {
   }
 
   Future<void> _addCategory(BuildContext context, WidgetRef ref) async {
-    final name = await _askForName(context, 'Add category', 'Category name');
-    if (name == null) return;
-    final category = await ref
-        .read(categoriesProvider.notifier)
-        .create(
-          name: name,
-          type: draft.type,
-          icon: draft.type == 'income' ? 'work' : 'shopping_bag',
-          color: draft.type == 'income' ? '#2ECC71' : '#FF6B6B',
-        );
-    ref.read(transactionFormProvider(transaction).notifier).state = draft
-        .selectCategory(category.id);
+    final name = await showNamePrompt(
+      context,
+      title: 'New ${draft.type} category',
+    );
+    if (name == null || !context.mounted) return;
+    try {
+      final category = await ref
+          .read(categoriesProvider.notifier)
+          .create(
+            name: name,
+            type: draft.type,
+            icon: draft.type == 'income' ? 'work' : 'shopping_bag',
+            color: draft.type == 'income' ? '#2ECC71' : '#FF6B6B',
+          );
+      if (!context.mounted) return;
+      final notifier = ref.read(transactionFormProvider(transaction).notifier);
+      final current = ref.read(transactionFormProvider(transaction));
+      if (current.type == draft.type) {
+        notifier.state = current.selectCategory(category.id);
+      }
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(ErrorHandler.message(error))));
+      }
+    }
   }
 }
 
@@ -549,62 +533,17 @@ class _CategoryPickerSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final title = type == 'income'
-        ? 'Choose income category'
-        : 'Choose category';
-
     return SafeArea(
       top: false,
-      child: Container(
+      child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.78,
-        ),
-        decoration: BoxDecoration(
-          color: colorScheme.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          maxHeight: MediaQuery.sizeOf(context).height * .78,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const SizedBox(height: 12),
-            Container(
-              width: 38,
-              height: 4,
-              decoration: BoxDecoration(
-                color: colorScheme.outlineVariant,
-                borderRadius: BorderRadius.circular(4),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(22, 20, 14, 16),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: Theme.of(context).textTheme.titleLarge
-                              ?.copyWith(fontWeight: FontWeight.w800),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Select one to organize your transaction',
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(color: colorScheme.onSurfaceVariant),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton.filledTonal(
-                    tooltip: 'Close',
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close_rounded, size: 20),
-                  ),
-                ],
-              ),
+            SheetHeader(
+              type == 'income' ? 'Income categories' : 'Expense categories',
             ),
             Flexible(
               child: LayoutBuilder(
@@ -711,38 +650,6 @@ class _CategoryChoiceTile extends StatelessWidget {
   }
 }
 
-Future<String?> _askForName(
-  BuildContext context,
-  String title,
-  String hint,
-) async {
-  return showDialog<String>(
-    context: context,
-    builder: (dialogContext) {
-      final controller = TextEditingController();
-      return AlertDialog(
-        title: Text(title),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: InputDecoration(hintText: hint),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () =>
-                Navigator.of(dialogContext).pop(controller.text.trim()),
-            child: const Text('Save'),
-          ),
-        ],
-      );
-    },
-  ).then((value) => value == null || value.isEmpty ? null : value);
-}
-
 class _TitleField extends ConsumerWidget {
   const _TitleField({required this.transaction, required this.draft});
 
@@ -787,12 +694,14 @@ class _BudgetHint extends ConsumerWidget {
       return const SizedBox.shrink();
     }
     final old = transaction;
+    final originalDate = DateTime.tryParse(old?.date ?? "");
     final replaces =
         old != null &&
         old.isExpense &&
         old.categoryId == draft.categoryId &&
-        Formatters.monthYear(DateTime.parse(old.date)) ==
-            Formatters.monthYear(month);
+        originalDate != null &&
+        originalDate.year == month.year &&
+        originalDate.month == month.month;
     if (replaces && old.amount == amount) return const SizedBox.shrink();
     final budgets = ref.watch(monthBudgetProgressProvider(month)).value;
     final item = budgets

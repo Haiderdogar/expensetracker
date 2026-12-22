@@ -1,17 +1,18 @@
 import 'package:flutter/material.dart';
 
-import '../constants/app_colors.dart';
-
 void showSuccessSnackBar(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
-        backgroundColor: AppColors.incomeGreen,
         behavior: SnackBarBehavior.floating,
         content: Row(
           children: [
-            const Icon(Icons.check_circle_outline_rounded, color: Colors.white),
+            Icon(
+              Icons.check_circle_outline_rounded,
+              color: Theme.of(context).colorScheme.inversePrimary,
+              size: 20,
+            ),
             const SizedBox(width: 10),
             Expanded(child: Text(message)),
           ],

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:expensetracker/features/wallet_currency/providers/wallet_provider.dart';
 import 'package:expensetracker/providers/database_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:uuid/uuid.dart';
@@ -8,7 +9,6 @@ import '../core/utils/error_handler.dart';
 import '../models/transaction_model.dart';
 import 'auth_provider.dart';
 import 'category_provider.dart';
-import 'package:expensetracker/features/wallet_currency/providers/wallet_provider.dart';
 
 part 'transaction_provider.g.dart';
 
@@ -55,9 +55,13 @@ class Transactions extends _$Transactions {
       state = AsyncData(updated);
 
       // ── Step 3: Update wallet balance locally and in UI.
-      final delta = transaction.isIncome ? transaction.amount : -transaction.amount;
+      final delta = transaction.isIncome
+          ? transaction.amount
+          : -transaction.amount;
       unawaited(
-        ref.read(walletsProvider.notifier).updateBalance(transaction.walletId, delta),
+        ref
+            .read(walletsProvider.notifier)
+            .updateBalance(transaction.walletId, delta),
       );
 
       // ── Step 4: Push to Firestore in the background — user never waits.
@@ -70,17 +74,18 @@ class Transactions extends _$Transactions {
   Future<void> updateTransaction(TransactionModel transaction) async {
     try {
       final userId = ref.read(currentUserIdProvider);
-      final walletId = ref.read(activeWalletIdProvider);
       final syncRepo = ref.read(syncRepositoryProvider);
 
       // Find the old version from current state (no extra DB query needed).
       final current = state.value ?? [];
       final old = current.where((t) => t.id == transaction.id).firstOrNull;
-      if (old == null) throw ErrorHandler.from(Exception('Transaction not found'));
+      if (old == null) {
+        throw ErrorHandler.from(Exception('Transaction not found'));
+      }
 
       final txToSave = transaction.copyWith(
         userId: userId,
-        walletId: walletId ?? transaction.walletId,
+        walletId: old.walletId,
         isSynced: false,
         updatedAt: DateTime.now().toUtc().toIso8601String(),
       );
@@ -89,14 +94,21 @@ class Transactions extends _$Transactions {
       await syncRepo.saveTransactionLocalOnly(txToSave);
 
       // ── Step 2: Optimistic UI update — replace the old item in-place.
-      final updated = current.map((t) => t.id == txToSave.id ? txToSave : t).toList();
+      final updated = current
+          .map((t) => t.id == txToSave.id ? txToSave : t)
+          .toList();
       state = AsyncData(updated);
 
-      // ── Step 3: Reverse old balance effect, apply new one — both in background.
-      final oldDelta = old.isIncome ? -old.amount : old.amount;
-      unawaited(ref.read(walletsProvider.notifier).updateBalance(old.walletId, oldDelta));
-      final newDelta = transaction.isIncome ? transaction.amount : -transaction.amount;
-      unawaited(ref.read(walletsProvider.notifier).updateBalance(transaction.walletId, newDelta));
+      // Editing a transaction never moves it between wallets. Persist the
+      // net adjustment once so title-only edits leave the balance untouched.
+      final adjustment = transactionBalanceDelta(old, txToSave);
+      if (adjustment != 0) {
+        unawaited(
+          ref
+              .read(walletsProvider.notifier)
+              .updateBalance(old.walletId, adjustment),
+        );
+      }
 
       // ── Step 4: Push to Firestore in the background.
       unawaited(syncRepo.pushTransactionRemote(txToSave));
@@ -123,16 +135,20 @@ class Transactions extends _$Transactions {
 
       // ── Step 3: Reverse the wallet balance in the background.
       final delta = old.isIncome ? -old.amount : old.amount;
-      unawaited(ref.read(walletsProvider.notifier).updateBalance(old.walletId, delta));
+      unawaited(
+        ref.read(walletsProvider.notifier).updateBalance(old.walletId, delta),
+      );
 
       // ── Step 4: Push soft-delete to Firestore in the background.
-      unawaited(syncRepo.pushDeleteRemote(
-        table: 'transactions',
-        userId: userId,
-        id: id,
-        walletId: old.walletId,
-        updatedAt: DateTime.now().toUtc().toIso8601String(),
-      ));
+      unawaited(
+        syncRepo.pushDeleteRemote(
+          table: 'transactions',
+          userId: userId,
+          id: id,
+          walletId: old.walletId,
+          updatedAt: DateTime.now().toUtc().toIso8601String(),
+        ),
+      );
     } catch (e) {
       throw ErrorHandler.from(e);
     }
@@ -214,8 +230,10 @@ Future<List<TransactionModel>> filteredTransactions(
       if (!t.title.toLowerCase().contains(search.toLowerCase())) return false;
     }
     if (month != null) {
-      final d = DateTime.parse(t.date);
-      if (d.year != month.year || d.month != month.month) return false;
+      final d = DateTime.tryParse(t.date);
+      if (d == null || d.year != month.year || d.month != month.month) {
+        return false;
+      }
     }
     return true;
   }).toList();
@@ -229,7 +247,9 @@ Future<double> currentMonthIncome(Ref ref) async {
   return all
       .where((t) {
         if (!t.isIncome) return false;
-        if (selectedWalletId != null && t.walletId != selectedWalletId) return false;
+        if (selectedWalletId != null && t.walletId != selectedWalletId) {
+          return false;
+        }
         final d = DateTime.tryParse(t.date);
         if (d == null) return false;
         return d.year == now.year && d.month == now.month;
@@ -245,7 +265,9 @@ Future<double> currentMonthExpense(Ref ref) async {
   return all
       .where((t) {
         if (!t.isExpense) return false;
-        if (selectedWalletId != null && t.walletId != selectedWalletId) return false;
+        if (selectedWalletId != null && t.walletId != selectedWalletId) {
+          return false;
+        }
         final d = DateTime.tryParse(t.date);
         if (d == null) return false;
         return d.year == now.year && d.month == now.month;
@@ -259,4 +281,17 @@ Future<double> dashboardDisplayBalance(Ref ref) async {
   final wallets = await ref.watch(walletsProvider.future);
   final active = wallets.where((w) => w.id == selectedId).firstOrNull;
   return (active ?? wallets.firstOrNull)?.balance ?? 0.0;
+}
+
+/// Signed difference between the new and original amounts in one wallet.
+double transactionBalanceDelta(
+  TransactionModel original,
+  TransactionModel updated,
+) {
+  double signed(TransactionModel tx) => tx.isIncome
+      ? tx.amount
+      : tx.isExpense
+      ? -tx.amount
+      : 0;
+  return signed(updated) - signed(original);
 }

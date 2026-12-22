@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../providers/auth_provider.dart';
 import '../../../features/wallet_currency/providers/currency_provider.dart';
+import '../../../providers/auth_provider.dart';
 import '../settings_actions.dart';
 import 'settings_tile.dart';
 
@@ -23,18 +23,17 @@ class SettingsCurrencySection extends ConsumerWidget {
           child: CircularProgressIndicator(strokeWidth: 2),
         ),
       ),
-      error: (error, _) => ListTile(
-        leading: const Icon(Icons.money_rounded),
-        title: Text('Currency: error: $error'),
+      error: (error, _) => SettingsTile(
+        icon: Icons.currency_exchange_rounded,
+        title: 'Couldn’t load currency',
+        subtitle: 'Tap to retry',
+        onTap: () => ref.invalidate(currencySymbolProvider),
       ),
       data: (symbol) => SettingsTile(
         icon: Icons.currency_exchange_rounded,
         title: 'Currency',
-        subtitle: code.value ?? symbol,
-        trailing: FilledButton.tonal(
-          onPressed: () => SettingsActions.chooseCurrency(context, ref),
-          child: const Text('Change'),
-        ),
+        subtitle: code.value == null ? symbol : '${code.value}  ·  $symbol',
+        onTap: () => SettingsActions.chooseCurrency(context, ref),
       ),
     );
   }

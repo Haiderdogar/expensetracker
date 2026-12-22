@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../models/note_model.dart';
 import '../../../providers/note_provider.dart';
+import '../../../widgets/custom_button.dart';
 import '../notes_ui_providers.dart';
 
 class NoteEditorSaveActions extends ConsumerWidget {
@@ -20,36 +21,10 @@ class NoteEditorSaveActions extends ConsumerWidget {
     final isSaving = ref.watch(
       noteEditorDraftProvider(note).select((draft) => draft.isSaving),
     );
-    final colors = Theme.of(context).colorScheme;
-    return SizedBox(
-      width: double.infinity,
-      height: 52,
-      child: FilledButton.icon(
-        onPressed: isSaving ? null : () => _save(context, ref),
-        icon: isSaving
-            ? const SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Colors.white,
-                ),
-              )
-            : const Icon(Icons.check_rounded, size: 20),
-        label: Text(
-          isSaving
-              ? 'Saving...'
-              : (note == null ? 'Save Note' : 'Save Changes'),
-          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
-        ),
-        style: FilledButton.styleFrom(
-          backgroundColor: colors.primary,
-          foregroundColor: colors.onPrimary,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-        ),
-      ),
+    return CustomButton(
+      label: note == null ? 'Save note' : 'Save changes',
+      isLoading: isSaving,
+      onPressed: () => _save(context, ref),
     );
   }
 
@@ -69,6 +44,14 @@ class NoteEditorSaveActions extends ConsumerWidget {
           );
       if (context.mounted) {
         Navigator.of(context).pop(note == null ? 'created' : 'updated');
+      }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Couldn’t save the note. Your edits are still here.'),
+          ),
+        );
       }
     } finally {
       if (context.mounted) {

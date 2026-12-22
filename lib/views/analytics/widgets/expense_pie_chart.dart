@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/formatters.dart';
 import '../../../providers/auth_provider.dart';
+import '../../../widgets/app_surfaces.dart';
 import '../../../widgets/expensee_motion.dart';
 import '../analytics_data_providers.dart';
 import '../analytics_filters_provider.dart';
@@ -71,8 +72,14 @@ class ExpensePieChart extends ConsumerWidget {
                     .setCategoryType(type);
               },
               itemBuilder: (_) => const [
-                PopupMenuItem(value: 'expense', child: Text('Expenses')),
-                PopupMenuItem(value: 'income', child: Text('Income')),
+                PopupMenuItem(
+                  value: 'expense',
+                  child: MenuAction(Icons.north_east_rounded, 'Expenses'),
+                ),
+                PopupMenuItem(
+                  value: 'income',
+                  child: MenuAction(Icons.south_west_rounded, 'Income'),
+                ),
               ],
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 13),

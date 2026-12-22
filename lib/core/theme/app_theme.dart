@@ -133,8 +133,84 @@ abstract final class AppTheme {
         side: BorderSide(color: scheme.outlineVariant),
         selectedColor: scheme.primary.withValues(alpha: .15),
       ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: sheet,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        titleTextStyle: type.titleLarge?.copyWith(
+          fontSize: 22,
+          fontWeight: FontWeight.w600,
+          letterSpacing: -.7,
+          color: scheme.onSurface,
+        ),
+        contentTextStyle: type.bodyMedium?.copyWith(
+          height: 1.5,
+          color: scheme.onSurfaceVariant,
+        ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: sheet,
+        modalBackgroundColor: sheet,
+        surfaceTintColor: Colors.transparent,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+        ),
+        clipBehavior: Clip.antiAlias,
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: sheet,
+        surfaceTintColor: Colors.transparent,
+        shadowColor: Colors.black26,
+        elevation: 7,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: scheme.outlineVariant),
+        ),
+        position: PopupMenuPosition.under,
+        textStyle: type.bodyMedium?.copyWith(
+          color: scheme.onSurface,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+      datePickerTheme: DatePickerThemeData(
+        backgroundColor: sheet,
+        surfaceTintColor: Colors.transparent,
+        headerHeadlineStyle: type.headlineMedium?.copyWith(
+          fontSize: 28,
+          fontWeight: FontWeight.w600,
+          letterSpacing: -1,
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      ),
+      timePickerTheme: TimePickerThemeData(
+        backgroundColor: sheet,
+        dialBackgroundColor: scheme.surfaceContainerHighest,
+        dayPeriodBorderSide: BorderSide(color: scheme.outlineVariant),
+        dayPeriodColor: WidgetStateColor.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? scheme.primaryContainer
+              : scheme.surface,
+        ),
+        dayPeriodTextColor: WidgetStateColor.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? scheme.onPrimaryContainer
+              : scheme.onSurfaceVariant,
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          shape: shape,
+          textStyle: type.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+        ),
+      ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
+        backgroundColor: scheme.inverseSurface,
+        contentTextStyle: type.bodyMedium?.copyWith(
+          color: scheme.onInverseSurface,
+        ),
+        actionTextColor: scheme.inversePrimary,
         shape: shape,
       ),
     );

@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../features/app_lock/screens/auth_screen.dart';
@@ -13,6 +13,7 @@ import '../features/google_sign_in/screens/google_sign_in_screen.dart';
 import '../features/onboarding/screens/intro_onboarding_screen.dart';
 import '../features/wallet_currency/screens/wallet_currency_setup_screen.dart';
 import '../providers/database_provider.dart';
+import '../widgets/startup_status.dart';
 
 part 'app_startup.g.dart';
 
@@ -105,7 +106,7 @@ class AppStartupScreen extends ConsumerWidget {
     final startupError = AppStartupConfiguration.startupError;
     if (startupError != null) {
       _removeNativeSplash();
-      return _StartupError(
+      return StartupStatus(
         message: startupError,
         onRetry: () {
           AppStartupConfiguration.startupError = null;
@@ -116,10 +117,10 @@ class AppStartupScreen extends ConsumerWidget {
 
     final startup = ref.watch(appStartupControllerProvider);
     return startup.when(
-      loading: () => const _StartupLoading(),
+      loading: () => const StartupStatus(),
       error: (_, _) {
         _removeNativeSplash();
-        return _StartupError(
+        return StartupStatus(
           message: 'Unable to restore your app session. Please try again.',
           onRetry: () => ref.invalidate(appStartupControllerProvider),
         );
@@ -159,50 +160,5 @@ class _DashboardRedirectState extends State<_DashboardRedirect> {
   }
 
   @override
-  Widget build(BuildContext context) => const _StartupLoading();
-}
-
-class _StartupLoading extends StatelessWidget {
-  const _StartupLoading();
-
-  @override
-  Widget build(BuildContext context) => const Scaffold(
-    body: Center(
-      child: SizedBox(
-        width: 24,
-        height: 24,
-        child: CircularProgressIndicator(strokeWidth: 2.5),
-      ),
-    ),
-  );
-}
-
-class _StartupError extends StatelessWidget {
-  const _StartupError({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    body: Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.error_outline_rounded, size: 48),
-            const SizedBox(height: 16),
-            Text(message, textAlign: TextAlign.center),
-            const SizedBox(height: 16),
-            OutlinedButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Retry'),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
+  Widget build(BuildContext context) => const StartupStatus();
 }

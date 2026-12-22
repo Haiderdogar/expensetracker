@@ -5,226 +5,100 @@ import '../../../core/utils/category_utils.dart';
 import '../../../core/utils/error_handler.dart';
 import '../../../providers/category_provider.dart';
 import '../../../providers/transaction_provider.dart';
+import '../../../widgets/app_surfaces.dart';
+import '../../../widgets/transaction_type_selector.dart';
 import 'category_section.dart';
 
-class CategoryManagementBody extends ConsumerWidget {
-  const CategoryManagementBody({super.key});
-
+class CategoryManagementBody extends ConsumerStatefulWidget {
+  const CategoryManagementBody({super.key, this.initialType = 'expense'});
+  final String initialType;
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final categories = ref.watch(categoriesProvider);
-    final transactions = ref.watch(transactionsProvider).value ?? const [];
-    if (categories.isLoading && !categories.hasValue) {
-      return const Center(child: CircularProgressIndicator());
-    }
-    if (categories.hasError && !categories.hasValue) {
-      return Center(child: Text(ErrorHandler.message(categories.error!)));
-    }
-    final items = categories.value ?? [];
-        final incomeCategories = sortCategories(
-          items.where((item) => item.isIncome).toList(),
-          transactions,
-        );
-        final expenseCategories = sortCategories(
-          items.where((item) => item.isExpense).toList(),
-          transactions,
-        );
-        final visibleCount = items
-            .where((item) => !item.isHidden && !item.isArchived)
-            .length;
-        final customCount = items.where((item) => !item.isBuiltIn).length;
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 108),
-          children: [
-            _Header(
-              total: visibleCount,
-              incomeCount: incomeCategories
-                  .where((item) => !item.isHidden && !item.isArchived)
-                  .length,
-              expenseCount: expenseCategories
-                  .where((item) => !item.isHidden && !item.isArchived)
-                  .length,
-              customCount: customCount,
-            ),
-            const SizedBox(height: 22),
-            CategorySection(
-              title: 'Income',
-              subtitle: 'Money coming in',
-              icon: Icons.south_west_rounded,
-              accent: const Color(0xFF10B981),
-              categories: incomeCategories,
-            ),
-            const SizedBox(height: 16),
-            CategorySection(
-              title: 'Expenses',
-              subtitle: 'Money going out',
-              icon: Icons.north_east_rounded,
-              accent: const Color(0xFFF97316),
-              categories: expenseCategories,
-            ),
-          ],
-        );
-  }
+  ConsumerState<CategoryManagementBody> createState() =>
+      _CategoryManagementBodyState();
 }
 
-class _Header extends StatelessWidget {
-  const _Header({
-    required this.total,
-    required this.incomeCount,
-    required this.expenseCount,
-    required this.customCount,
-  });
-
-  final int total;
-  final int incomeCount;
-  final int expenseCount;
-  final int customCount;
-
+class _CategoryManagementBodyState
+    extends ConsumerState<CategoryManagementBody> {
+  late String type = widget.initialType;
+  String query = '';
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            colors.primary,
-            Color.lerp(colors.primary, colors.tertiary, 0.55)!,
-          ],
-        ),
-        borderRadius: BorderRadius.circular(26),
-        boxShadow: [
-          BoxShadow(
-            color: colors.primary.withValues(alpha: 0.2),
-            blurRadius: 22,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(15),
-                ),
-                child: const Icon(
-                  Icons.grid_view_rounded,
-                  color: Colors.white,
-                  size: 23,
-                ),
+    final categories = ref.watch(categoriesProvider);
+    final transactions = ref.watch(transactionsProvider).value ?? const [];
+    final items = sortCategories(
+      (categories.value ?? [])
+          .where(
+            (item) =>
+                item.type == type &&
+                item.name.toLowerCase().contains(query.trim().toLowerCase()),
+          )
+          .toList(),
+      transactions,
+    );
+    final visible = items.where((c) => !c.isArchived && !c.isHidden).toList();
+    final hidden = items.where((c) => c.isArchived || c.isHidden).toList();
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 640),
+        child: ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.only(bottom: 32),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
+              child: TransactionTypeSelector(
+                type: type,
+                onChanged: (next) => setState(() => type = next),
               ),
-              const SizedBox(width: 13),
-              Expanded(
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: SearchBox(
+                hint: 'Search categories',
+                value: query,
+                onChanged: (v) => setState(() => query = v),
+              ),
+            ),
+            if (categories.isLoading && !categories.hasValue)
+              const Padding(
+                padding: EdgeInsets.all(40),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (categories.hasError && !categories.hasValue)
+              Padding(
+                padding: const EdgeInsets.all(24),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      '$total active ${total == 1 ? 'category' : 'categories'}',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.3,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      'Keep every transaction organized.',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Colors.white.withValues(alpha: 0.82),
-                      ),
+                    Text(ErrorHandler.message(categories.error!)),
+                    TextButton(
+                      onPressed: () => ref.invalidate(categoriesProvider),
+                      child: const Text('Try again'),
                     ),
                   ],
                 ),
-              ),
+              )
+            else if (items.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(42),
+                child: Text(
+                  query.isEmpty
+                      ? 'Tap Add to create a category.'
+                      : 'No matching categories',
+                  textAlign: TextAlign.center,
+                ),
+              )
+            else ...[
+              if (visible.isNotEmpty)
+                CategorySection(title: 'Active', categories: visible),
+              if (hidden.isNotEmpty)
+                CategorySection(
+                  title: 'Hidden and archived',
+                  categories: hidden,
+                ),
             ],
-          ),
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              Expanded(
-                child: _SummaryValue(
-                  label: 'INCOME',
-                  count: incomeCount,
-                  icon: Icons.south_west_rounded,
-                ),
-              ),
-              _summaryDivider(),
-              Expanded(
-                child: _SummaryValue(
-                  label: 'EXPENSE',
-                  count: expenseCount,
-                  icon: Icons.north_east_rounded,
-                ),
-              ),
-              _summaryDivider(),
-              Expanded(
-                child: _SummaryValue(
-                  label: 'CUSTOM',
-                  count: customCount,
-                  icon: Icons.tune_rounded,
-                ),
-              ),
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
-
-  Widget _summaryDivider() => Container(
-    width: 1,
-    height: 38,
-    margin: const EdgeInsets.symmetric(horizontal: 8),
-    color: Colors.white.withValues(alpha: 0.22),
-  );
-}
-
-class _SummaryValue extends StatelessWidget {
-  const _SummaryValue({
-    required this.label,
-    required this.count,
-    required this.icon,
-  });
-
-  final String label;
-  final int count;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Row(
-        children: [
-          Icon(icon, size: 13, color: Colors.white.withValues(alpha: 0.8)),
-          const SizedBox(width: 5),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: Colors.white.withValues(alpha: 0.78),
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.65,
-              fontSize: 9,
-            ),
-          ),
-        ],
-      ),
-      const SizedBox(height: 4),
-      Text(
-        '$count',
-        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-          color: Colors.white,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-    ],
-  );
 }

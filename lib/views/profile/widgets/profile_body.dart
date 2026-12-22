@@ -13,14 +13,30 @@ class ProfileBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final draft = ref.watch(profileDraftProvider);
     if (!draft.isInitialized) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => loadProfile(ref));
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) loadProfile(ref);
+      });
+    }
+    if (draft.loadFailed) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Couldn’t load your profile.'),
+            TextButton(
+              onPressed: () => ref.invalidate(profileDraftProvider),
+              child: const Text('Try again'),
+            ),
+          ],
+        ),
+      );
     }
     if (draft.isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
     return LayoutBuilder(
       builder: (context, constraints) {
-        final horizontalPadding = constraints.maxWidth > 600 ? 32.0 : 18.0;
+        final horizontalPadding = constraints.maxWidth > 600 ? 32.0 : 20.0;
         return SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(
             horizontalPadding,
@@ -35,9 +51,9 @@ class ProfileBody extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   ProfileHeader(draft: draft),
-                  const SizedBox(height: 22),
+                  const SizedBox(height: 36),
                   ProfileForm(draft: draft),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 30),
                   ProfileActions(draft: draft),
                 ],
               ),

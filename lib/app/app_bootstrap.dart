@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../core/theme/app_theme.dart';
+import '../widgets/startup_status.dart';
+
 /// Keeps the application behind its required startup prerequisites.
 class AppBootstrap extends StatefulWidget {
   const AppBootstrap({
@@ -72,34 +75,14 @@ class _AppBootstrapState extends State<AppBootstrap> {
     return MaterialApp(
       title: 'Expensee',
       debugShowCheckedModeBanner: false,
-      home: Scaffold(
-        body: SafeArea(
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: _status == _BootstrapStatus.loading
-                  ? const CircularProgressIndicator()
-                  : Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.error_outline_rounded, size: 48),
-                        const SizedBox(height: 16),
-                        const Text(
-                          'Unable to start Expensee. Please try again.',
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 16),
-                        OutlinedButton.icon(
-                          onPressed: _retry,
-                          icon: const Icon(Icons.refresh_rounded),
-                          label: const Text('Retry'),
-                        ),
-                      ],
-                    ),
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      home: _status == _BootstrapStatus.loading
+          ? const StartupStatus()
+          : StartupStatus(
+              message: 'Unable to start Expensee. Please try again.',
+              onRetry: _retry,
             ),
-          ),
-        ),
-      ),
     );
   }
 }

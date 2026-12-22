@@ -145,6 +145,7 @@ class _CurrencySelector extends ConsumerWidget {
             trailing: TextButton(
               onPressed: () {
                 showAppCurrencyPicker(
+                  selectedCode: currencyCode,
                   context: context,
                   onSelect: (currency) {
                     ref
@@ -171,7 +172,7 @@ class _OnboardingSubmitButton extends ConsumerWidget {
 
     return CustomButton(
       label: AppStrings.getStarted,
-      isLoading: false,
+      isLoading: draft.isLoading,
       onPressed: () async {
         if (draft.isLoading) return;
         if (draft.walletName.trim().isEmpty) {
@@ -186,48 +187,26 @@ class _OnboardingSubmitButton extends ConsumerWidget {
           showDialog<void>(
             context: context,
             barrierDismissible: false,
-            builder: (dialogContext) {
-              final colors = Theme.of(dialogContext).colorScheme;
-              return AlertDialog(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(24),
-                ),
-                title: Row(
-                  children: [
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: colors.primary.withValues(alpha: 0.12),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Icon(
-                          Icons.account_balance_wallet_outlined,
-                          color: colors.primary,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    const Expanded(child: Text('Setting up your wallet')),
-                  ],
-                ),
-                content: const Column(
+            builder: (_) => const PopScope(
+              canPop: false,
+              child: AlertDialog(
+                scrollable: true,
+                title: Text('Setting up your wallet'),
+                content: Column(
                   mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Preparing your wallet and preferences...'),
+                    Text('Saving your wallet and currency preferences…'),
                     SizedBox(height: 20),
                     LinearProgressIndicator(
-                      minHeight: 6,
+                      minHeight: 4,
                       borderRadius: BorderRadius.all(Radius.circular(8)),
                     ),
                   ],
                 ),
-              );
-            },
+              ),
+            ),
           ),
         );
-
         try {
           final userId = ref.read(currentUserIdProvider);
           final helper = ref.read(databaseHelperProvider);
@@ -256,7 +235,9 @@ class _OnboardingSubmitButton extends ConsumerWidget {
             );
           }
         } finally {
-          ref.read(onboardingDraftProvider.notifier).setLoading(false);
+          if (context.mounted) {
+            ref.read(onboardingDraftProvider.notifier).setLoading(false);
+          }
         }
       },
     );

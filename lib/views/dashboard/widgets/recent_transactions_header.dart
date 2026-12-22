@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../dashboard_ui_providers.dart';
 import '../../app_shell/app_shell_providers.dart';
+import '../dashboard_ui_providers.dart';
 
 class RecentTransactionsHeader extends ConsumerWidget {
   const RecentTransactionsHeader({super.key});
@@ -43,7 +43,6 @@ class RecentTransactionFilter extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final selected = ref.watch(recentTransactionFilterProvider);
-    final colors = Theme.of(context).colorScheme;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -52,15 +51,6 @@ class RecentTransactionFilter extends ConsumerWidget {
         PopupMenuButton<String>(
           tooltip: 'Filter recent transactions',
           icon: const Icon(Icons.filter_list),
-          color: colors.surface,
-          surfaceTintColor: Colors.transparent,
-          elevation: 6,
-          shadowColor: colors.shadow.withValues(alpha: 0.18),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: BorderSide(color: colors.outlineVariant),
-          ),
-          menuPadding: const EdgeInsets.symmetric(vertical: 8),
           initialValue: selected,
           onSelected: (filter) =>
               ref.read(recentTransactionFilterProvider.notifier).state = filter,
@@ -81,7 +71,7 @@ class RecentTransactionFilter extends ConsumerWidget {
     final colors = Theme.of(context).colorScheme;
     return PopupMenuItem<String>(
       value: filter,
-      height: 44,
+      height: 48,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         children: [

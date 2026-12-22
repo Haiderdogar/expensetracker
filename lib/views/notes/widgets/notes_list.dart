@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
-import '../../../core/utils/app_snackbars.dart';
 import '../../../core/router/app_router.dart';
+import '../../../core/utils/app_snackbars.dart';
 import '../../../models/note_model.dart';
 import '../../../providers/note_provider.dart';
 import '../notes_ui_providers.dart';
@@ -25,7 +25,7 @@ class NotesList extends ConsumerWidget {
       return NotesMessage(
         icon: Icons.cloud_off_rounded,
         title: 'Notes are unavailable',
-        message: notes.error.toString(),
+        message: 'Check your connection and try again.',
         action: TextButton.icon(
           onPressed: () => ref.read(notesProvider.notifier).refresh(),
           icon: const Icon(Icons.refresh_rounded),
@@ -35,7 +35,9 @@ class NotesList extends ConsumerWidget {
     }
 
     final items = notes.value ?? [];
-    return _NotesContent(notes: _filter(items, query));
+    final results = _filter(items, query).toList()
+      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    return _NotesContent(notes: results, searching: query.isNotEmpty);
   }
 
   List<NoteModel> _filter(List<NoteModel> notes, String query) {
@@ -49,7 +51,8 @@ class NotesList extends ConsumerWidget {
 }
 
 class _NotesContent extends StatelessWidget {
-  const _NotesContent({required this.notes});
+  const _NotesContent({required this.notes, required this.searching});
+  final bool searching;
 
   final List<NoteModel> notes;
 
@@ -60,49 +63,59 @@ class _NotesContent extends StatelessWidget {
         final container = ProviderScope.containerOf(context);
         return container.read(notesProvider.notifier).refresh();
       },
-      child: ListView(
+      child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 24, 16, 112),
-        children: [
-          if (notes.isEmpty)
-            const NotesMessage(
-              icon: Icons.auto_awesome_rounded,
-              title: 'No matching notes',
-              message: 'Try a different title to find the note you are looking for.',
-              imageAsset: 'assets/notebook.png',
-            )
-          else ...[
-            Row(
-              children: [
-                Text('Recent notes', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                const Spacer(),
-                Text(
-                  '${notes.length} ${notes.length == 1 ? 'note' : 'notes'}',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            ...notes.asMap().entries.map(
-              (entry) => Padding(
-                key: ValueKey(entry.value.id),
-                padding: const EdgeInsets.only(bottom: 12),
-                child: NoteCard(
-                  key: ValueKey('card_${entry.value.id}'),
-                  note: entry.value,
-                  accent: noteAccents[entry.key % noteAccents.length],
-                  onTap: () => _openEditor(context, entry.value),
-                ),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        padding: const EdgeInsets.only(bottom: 36),
+        itemCount: notes.length + 1,
+        itemBuilder: (context, index) {
+          if (notes.isEmpty) {
+            return NotesMessage(
+              icon: searching ? Icons.search_off_rounded : Icons.notes_rounded,
+              title: searching ? 'No matching notes' : 'No notes yet',
+              message: searching
+                  ? 'Try another title or phrase.'
+                  : 'Tap New to save a reminder, shopping list or payment detail.',
+            );
+          }
+          if (index == 0) {
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 2),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      searching ? 'Results' : 'Recently edited',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ),
+                  Text(
+                    '${notes.length}',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
               ),
-            ),
-          ],
-        ],
+            );
+          }
+          final note = notes[index - 1];
+          return NoteCard(
+            key: ValueKey(note.id),
+            note: note,
+            onTap: () => _openEditor(context, note),
+          );
+        },
       ),
     );
   }
 
   Future<void> _openEditor(BuildContext context, NoteModel note) async {
-    final result = await context.push<String>(AppRoutes.noteEditor, extra: note);
+    final result = await context.push<String>(
+      AppRoutes.noteEditor,
+      extra: note,
+    );
+    if (result == 'deleted' && context.mounted) {
+      showSuccessSnackBar(context, 'Note deleted');
+    }
     if (result == 'updated' && context.mounted) {
       showSuccessSnackBar(context, 'Note updated successfully');
     }

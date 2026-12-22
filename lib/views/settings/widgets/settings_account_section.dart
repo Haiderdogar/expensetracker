@@ -2,20 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/app_startup.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/router/app_router.dart';
 import '../../../features/google_sign_in/providers/auth_provider.dart';
-import '../../../app/app_startup.dart';
-import '../../app_shell/app_shell_providers.dart';
+import '../../../features/wallet_currency/providers/currency_provider.dart';
+import '../../../features/wallet_currency/providers/wallet_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/budget_provider.dart';
 import '../../../providers/category_provider.dart';
-import '../../../features/wallet_currency/providers/currency_provider.dart';
 import '../../../providers/database_provider.dart';
 import '../../../providers/note_provider.dart';
 import '../../../providers/transaction_provider.dart';
-import '../../../features/wallet_currency/providers/wallet_provider.dart';
+import '../../../widgets/app_surfaces.dart';
+import '../../app_shell/app_shell_providers.dart';
+import 'settings_tile.dart';
 
 class SettingsAccountSection extends ConsumerStatefulWidget {
   const SettingsAccountSection({super.key});
@@ -31,95 +33,18 @@ class _SettingsAccountSectionState
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark
-            ? colors.error.withValues(alpha: 0.07)
-            : colors.errorContainer.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: colors.error.withValues(alpha: isDark ? 0.18 : 0.25),
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Row(
-          children: [
-            // ── Icon ─────────────────────────────────────────────────────
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: colors.error.withValues(alpha: isDark ? 0.22 : 0.15),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: _isDeleting
-                  ? Center(
-                      child: SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.5,
-                          color: colors.error,
-                        ),
-                      ),
-                    )
-                  : Icon(
-                      Icons.delete_forever_rounded,
-                      size: 22,
-                      color: colors.error,
-                    ),
-            ),
-            const SizedBox(width: 12),
-            // ── Label ────────────────────────────────────────────────────
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    AppStrings.deleteAccount,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: colors.error,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'Permanently removes all data',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            // ── Button ───────────────────────────────────────────────────
-            FilledButton(
-              onPressed: _isDeleting ? null : () => _confirmAndDelete(context),
-              style: FilledButton.styleFrom(
-                backgroundColor: colors.error,
-                foregroundColor: colors.onError,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 10,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                textStyle: theme.textTheme.labelMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              child: const Text('Delete'),
-            ),
-          ],
-        ),
-      ),
+    return SettingsTile(
+      icon: Icons.person_remove_outlined,
+      title: 'Delete account',
+      subtitle: 'Permanently remove all your data',
+      accentColor: Theme.of(context).colorScheme.error,
+      onTap: _isDeleting ? null : () => _confirmAndDelete(context),
+      trailing: _isDeleting
+          ? const SizedBox.square(
+              dimension: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : null,
     );
   }
 
@@ -128,36 +53,14 @@ class _SettingsAccountSectionState
     final firstConfirmed = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        icon: Icon(
-          Icons.warning_amber_rounded,
-          color: Theme.of(ctx).colorScheme.error,
-          size: 36,
-        ),
-        title: const Text(
-          AppStrings.deleteAccountConfirmTitle,
-          textAlign: TextAlign.center,
-        ),
-        content: const Text(
-          AppStrings.deleteAccountConfirmBody,
-          textAlign: TextAlign.center,
-        ),
-        actionsAlignment: MainAxisAlignment.center,
-        actions: [
-          OutlinedButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text(AppStrings.cancel),
-          ),
-          const SizedBox(width: 8),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(ctx).colorScheme.error,
-            ),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Continue'),
-          ),
-        ],
+      builder: (ctx) => ActionDialog(
+        icon: Icons.warning_amber_rounded,
+        title: 'Delete account?',
+        destructive: true,
+        confirm: 'Continue',
+        onConfirm: () => Navigator.pop(ctx, true),
+        onCancel: () => Navigator.pop(ctx, false),
+        child: const Text(AppStrings.deleteAccountConfirmBody),
       ),
     );
 
@@ -210,9 +113,9 @@ class _SettingsAccountSectionState
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString())),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(e.toString())));
       }
     } finally {
       if (mounted) setState(() => _isDeleting = false);
@@ -277,63 +180,35 @@ class _DeleteConfirmDialogState extends State<_DeleteConfirmDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
-    return AlertDialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-      ),
-      title: const Text('Confirm Deletion'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Type DELETE to confirm',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _typeController,
-              focusNode: _focusNode,
-              autofocus: true,
-              textCapitalization: TextCapitalization.characters,
-              decoration: InputDecoration(
-                hintText: 'DELETE',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              onChanged: _onTextChanged,
-              onSubmitted: (_) => _handleConfirm(),
-            ),
-          ],
-        ),
-      ),
-      actionsAlignment: MainAxisAlignment.center,
-      actions: [
-        OutlinedButton(
-          onPressed: () {
-            _focusNode.unfocus();
-            Navigator.of(context).pop(false);
-          },
-          child: const Text(AppStrings.cancel),
-        ),
-        const SizedBox(width: 8),
-        FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: _isMatch
-                ? colors.error
-                : colors.error.withValues(alpha: 0.4),
+    return ActionDialog(
+      icon: Icons.person_remove_outlined,
+      title: 'Confirm deletion',
+      destructive: true,
+      confirm: 'Delete forever',
+      onConfirm: _isMatch ? _handleConfirm : null,
+      onCancel: () {
+        _focusNode.unfocus();
+        Navigator.of(context).pop(false);
+      },
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Type DELETE to confirm. This action cannot be undone.'),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _typeController,
+            focusNode: _focusNode,
+            autofocus: true,
+            textCapitalization: TextCapitalization.characters,
+            autocorrect: false,
+            enableSuggestions: false,
+            decoration: const InputDecoration(hintText: 'DELETE'),
+            onChanged: _onTextChanged,
+            onSubmitted: (_) => _handleConfirm(),
           ),
-          onPressed: _isMatch ? _handleConfirm : null,
-          child: const Text('Delete Forever'),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

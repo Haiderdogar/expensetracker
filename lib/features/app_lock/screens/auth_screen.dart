@@ -1,9 +1,8 @@
-import 'package:flutter/material.dart';
-
 import 'package:expensetracker/features/app_lock/providers/auth_flow.dart';
 import 'package:expensetracker/features/app_lock/providers/auth_ui_providers.dart';
 import 'package:expensetracker/features/app_lock/widgets/auth_header.dart';
 import 'package:expensetracker/features/app_lock/widgets/auth_pin_input.dart';
+import 'package:flutter/material.dart';
 
 class AuthScreen extends StatelessWidget {
   const AuthScreen({
@@ -42,29 +41,33 @@ class AuthScreen extends StatelessWidget {
           tooltip: 'Cancel logout',
           onPressed: () => Navigator.of(context).pop(false),
         ),
-        title: const Text('Confirm Logout'),
+        title: const Text('Confirm logout'),
         centerTitle: true,
       );
     } else if ((isSetup || verifyOnly) && Navigator.of(context).canPop()) {
       appBar = AppBar(backgroundColor: Colors.transparent, elevation: 0);
     }
 
-    return PopScope(
-      // Allow back navigation — return `false` (cancelled) to the caller.
-      canPop: true,
-      onPopInvokedWithResult: (didPop, result) {
-        // If popped without a result (hardware back or AppBar back),
-        // ensure the caller receives `false` rather than `null`.
-        // We only do this for logout confirmation so the caller can distinguish
-        // "cancelled" from a successful verification.
-      },
-      child: Scaffold(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        appBar: appBar,
-        body: SafeArea(child: _AuthScreenBody(config: config)),
-      ),
+    return Scaffold(
+      appBar: appBar,
+      body: SafeArea(child: _AuthScreenBody(config: config)),
     );
   }
+}
+
+/// Keep the underlying route and its unsaved fields alive across a resume lock.
+/// Only the verified programmatic pop can dismiss this screen.
+Future<bool> showResumeLock(NavigatorState navigator) async {
+  return await navigator.push<bool>(
+        PageRouteBuilder<bool>(
+          settings: const RouteSettings(name: 'resume-lock'),
+          transitionDuration: Duration.zero,
+          reverseTransitionDuration: Duration.zero,
+          pageBuilder: (_, _, _) =>
+              const PopScope<bool>(canPop: false, child: AuthScreen()),
+        ),
+      ) ??
+      false;
 }
 
 class _AuthScreenBody extends StatelessWidget {
@@ -92,22 +95,7 @@ class _AuthScreenBody extends StatelessWidget {
                   children: [
                     AuthHeader(config: config),
                     const SizedBox(height: 20),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
-                      decoration: BoxDecoration(
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.surfaceContainerLow,
-                        borderRadius: BorderRadius.circular(28),
-                        border: Border.all(
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.outlineVariant.withValues(alpha: 0.7),
-                        ),
-                      ),
-                      child: AuthPinInput(config: config),
-                    ),
+                    AuthPinInput(config: config),
                   ],
                 ),
               ),

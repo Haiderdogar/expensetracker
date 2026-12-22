@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/app_strings.dart';
 import '../../core/utils/global_keys.dart';
-import 'analytics_filters_provider.dart';
 import 'analytics_data_providers.dart';
+import 'analytics_filters_provider.dart';
 import 'widgets/analytics_category_section.dart';
 import 'widgets/analytics_custom_date_range.dart';
 import 'widgets/analytics_summary_cards.dart';
@@ -107,14 +107,26 @@ class _AnalyticsCustomRangeSection extends ConsumerWidget {
     required DateTime accountCreatedAt,
     required bool isStart,
   }) async {
-    final now = DateTime.now();
-    final startDate = filter.customStartDate ?? accountCreatedAt;
-    final endDate = filter.customEndDate ?? now;
+    final now = DateUtils.dateOnly(DateTime.now());
+    final accountDay = DateUtils.dateOnly(accountCreatedAt);
+    final firstDay = accountDay.isAfter(now) ? now : accountDay;
+    final end = DateUtils.dateOnly(filter.customEndDate ?? now);
+    final endDate = end.isAfter(now)
+        ? now
+        : end.isBefore(firstDay)
+        ? firstDay
+        : end;
+    final start = DateUtils.dateOnly(filter.customStartDate ?? firstDay);
+    final startDate = start.isBefore(firstDay)
+        ? firstDay
+        : start.isAfter(endDate)
+        ? endDate
+        : start;
 
     final picked = await showDatePicker(
       context: context,
       initialDate: isStart ? startDate : endDate,
-      firstDate: isStart ? accountCreatedAt : startDate,
+      firstDate: isStart ? firstDay : startDate,
       lastDate: isStart ? endDate : now,
     );
 

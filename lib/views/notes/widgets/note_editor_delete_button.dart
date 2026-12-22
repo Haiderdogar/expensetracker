@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/constants/app_strings.dart';
 import '../../../models/note_model.dart';
 import '../../../providers/note_provider.dart';
+import '../../../widgets/app_surfaces.dart';
+import '../notes_ui_providers.dart';
 
 class NoteEditorDeleteButton extends ConsumerWidget {
   const NoteEditorDeleteButton({super.key, required this.note});
@@ -12,40 +13,37 @@ class NoteEditorDeleteButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final colors = Theme.of(context).colorScheme;
+    final busy = ref.watch(
+      noteEditorDraftProvider(note).select((draft) => draft.isSaving),
+    );
     return IconButton(
       tooltip: 'Delete note',
       icon: const Icon(Icons.delete_outline_rounded),
-      color: colors.error,
-      onPressed: () => _delete(context, ref),
+      onPressed: busy ? null : () => _delete(context, ref),
     );
   }
 
   Future<void> _delete(BuildContext context, WidgetRef ref) async {
-    final colors = Theme.of(context).colorScheme;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete Note'),
-        content: Text('Permanently delete "${note.title}"?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text(AppStrings.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            style: FilledButton.styleFrom(
-              backgroundColor: colors.error,
-              foregroundColor: colors.onError,
-            ),
-            child: const Text(AppStrings.delete),
-          ),
-        ],
-      ),
+    final confirmed = await confirmAction(
+      context,
+      title: 'Delete note?',
+      message: '“${note.title}” will be permanently deleted.',
     );
-    if (confirmed != true || !context.mounted) return;
-    await ref.read(notesProvider.notifier).delete(note.id);
-    if (context.mounted) Navigator.of(context).pop('deleted');
+    if (!confirmed || !context.mounted) return;
+    final draft = ref.read(noteEditorDraftProvider(note));
+    if (draft.isSaving) return;
+    ref.read(noteEditorDraftProvider(note).notifier).state = draft.copyWith(
+      isSaving: true,
+    );
+    try {
+      await ref.read(notesProvider.notifier).delete(note.id);
+      if (context.mounted) Navigator.of(context).pop('deleted');
+    } catch (_) {
+      if (!context.mounted) return;
+      ref.read(noteEditorDraftProvider(note).notifier).state = draft;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Couldn’t delete this note. Try again.')),
+      );
+    }
   }
 }

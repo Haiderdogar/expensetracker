@@ -1,112 +1,93 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/constants/app_strings.dart';
+import '../../../core/utils/formatters.dart';
+import '../../../widgets/app_surfaces.dart';
+import '../../../widgets/expensee_motion.dart';
+import '../budgets_ui_providers.dart';
 import 'add_budget_amount_field.dart';
 import 'add_budget_category_selector.dart';
 import 'add_budget_save_button.dart';
 
-class AddBudgetSheet extends StatelessWidget {
+class AddBudgetSheet extends ConsumerWidget {
   const AddBudgetSheet({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final viewInsets = MediaQuery.viewInsetsOf(context);
-    final maxHeight = MediaQuery.sizeOf(context).height * 0.88;
-
+  Widget build(BuildContext context, WidgetRef ref) {
+    final month = ref.watch(selectedBudgetMonthProvider);
+    final selected = ref.watch(addBudgetCategoryProvider);
+    final header = SheetHeader(
+      'Add budget',
+      subtitle: Formatters.monthYearLabel(month),
+    );
+    const fields = Padding(
+      padding: EdgeInsets.fromLTRB(20, 16, 20, 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AddBudgetAmountField(),
+          SizedBox(height: 14),
+          AddBudgetSaveButton(),
+        ],
+      ),
+    );
+    const categories = Padding(
+      padding: EdgeInsets.symmetric(horizontal: 20),
+      child: AddBudgetCategorySelector(),
+    );
     return AnimatedPadding(
-      duration: const Duration(milliseconds: 200),
+      duration: motionTime(context, 200),
       curve: Curves.easeOut,
-      padding: EdgeInsets.only(bottom: viewInsets.bottom),
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SafeArea(
         top: false,
-        child: Container(
-          constraints: BoxConstraints(maxHeight: maxHeight),
-          decoration: BoxDecoration(
-            color: colorScheme.surface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SizedBox(height: 11),
-              Container(
-                width: 38,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: colorScheme.outlineVariant,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 12, 10),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 42,
-                      height: 42,
-                      decoration: BoxDecoration(
-                        color: colorScheme.primaryContainer,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Icon(
-                        Icons.savings_outlined,
-                        color: colorScheme.primary,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            AppStrings.addBudget,
-                            style: Theme.of(context).textTheme.titleLarge
-                                ?.copyWith(fontWeight: FontWeight.w800),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            'Set a spending limit for a category',
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(color: colorScheme.onSurfaceVariant),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton.filledTonal(
-                      tooltip: 'Close',
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(Icons.close_rounded, size: 19),
-                    ),
-                  ],
-                ),
-              ),
-              Divider(height: 1, color: colorScheme.outlineVariant),
-              Flexible(
-                child: SingleChildScrollView(
-                  keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: const EdgeInsets.fromLTRB(18, 8, 18, 8),
-                  child: const Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [AddBudgetCategorySelector()],
-                  ),
-                ),
-              ),
-              Divider(height: 1, color: colorScheme.outlineVariant),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 5, 18, 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: Material(
+          color: Theme.of(context).colorScheme.surface,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * .85,
+            ),
+            child: LayoutBuilder(
+              builder: (context, box) {
+                // Preserve the amount field's element and focus while keyboard
+                // insets animate. On short screens the header scrolls with the list.
+                final compact =
+                    box.maxHeight <
+                    260 + MediaQuery.textScalerOf(context).scale(100);
+                return Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const AddBudgetAmountField(),
-                    const SizedBox(height: 12),
-                    const AddBudgetSaveButton(),
+                    if (!compact) header,
+                    Flexible(
+                      child: SingleChildScrollView(
+                        keyboardDismissBehavior:
+                            ScrollViewKeyboardDismissBehavior.onDrag,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [if (compact) header, categories],
+                        ),
+                      ),
+                    ),
+                    const Divider(),
+                    if (selected == null && !compact)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: Text(
+                          'Select a category to set a limit',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
+                    ConstrainedBox(
+                      key: const ValueKey('budget-inputs'),
+                      constraints: BoxConstraints(
+                        maxHeight: box.maxHeight * .72,
+                      ),
+                      child: const SingleChildScrollView(child: fields),
+                    ),
                   ],
-                ),
-              ),
-            ],
+                );
+              },
+            ),
           ),
         ),
       ),

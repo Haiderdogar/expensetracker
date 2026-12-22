@@ -5,6 +5,8 @@ import '../../../core/utils/app_snackbars.dart';
 import '../../../core/utils/category_utils.dart';
 import '../../../models/category_model.dart';
 import '../../../providers/category_provider.dart';
+import '../../../widgets/app_surfaces.dart';
+import '../../../widgets/category_badge.dart';
 import 'category_management_dialogs.dart';
 
 class CategoryTile extends ConsumerWidget {
@@ -14,127 +16,81 @@ class CategoryTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final color = _color(category.color);
-    final colorScheme = Theme.of(context).colorScheme;
-    final status = category.isHidden
-        ? 'Hidden'
-        : category.isArchived
-        ? 'Archived'
-        : category.isBuiltIn
-        ? 'Built-in'
-        : 'Custom';
-    return Material(
-      color: colorScheme.surface,
-      borderRadius: BorderRadius.circular(18),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(10, 10, 6, 9),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: colorScheme.outlineVariant),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 8, 8),
+      child: Row(
+        children: [
+          CategoryBadge(
+            icon: categoryIconFromName(category.icon),
+            color: categoryColorFromHex(category.color),
+            size: 40,
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.13),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    categoryIconFromName(category.icon),
-                    color: color,
-                    size: 20,
+                Text(
+                  category.name,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
-                const Spacer(),
-                SizedBox(
-                  width: 30,
-                  height: 30,
-                  child: PopupMenuButton<String>(
-                    padding: EdgeInsets.zero,
-                    iconSize: 19,
-                    tooltip: 'Category actions',
-                    onSelected: (action) =>
-                        _categoryAction(context, ref, action),
-                    itemBuilder: (_) => category.isBuiltIn
-                        ? [
-                            PopupMenuItem(
-                              value: category.isHidden ? 'unhide' : 'hide',
-                              child: Text(
-                                category.isHidden
-                                    ? 'Show category'
-                                    : 'Hide category',
-                              ),
-                            ),
-                          ]
-                        : [
-                            if (category.isArchived)
-                              const PopupMenuItem(
-                                value: 'restore',
-                                child: Text('Restore'),
-                              )
-                            else
-                              const PopupMenuItem(
-                                value: 'edit',
-                                child: Text('Edit'),
-                              ),
-                            const PopupMenuItem(
-                              value: 'delete',
-                              child: Text('Delete'),
-                            ),
-                          ],
-                  ),
-                ),
-              ],
-            ),
-            const Spacer(),
-            Text(
-              category.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(
-                context,
-              ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 5),
-            Row(
-              children: [
-                Container(
-                  width: 6,
-                  height: 6,
-                  decoration: BoxDecoration(
-                    color: category.isHidden || category.isArchived
-                        ? colorScheme.onSurfaceVariant
-                        : color,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 5),
-                Expanded(
-                  child: Text(
-                    status,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                      fontSize: 10,
-                    ),
-                  ),
-                ),
-                if (category.isBuiltIn)
-                  Icon(
-                    Icons.lock_outline_rounded,
-                    size: 12,
-                    color: colorScheme.onSurfaceVariant,
+                if (category.isHidden ||
+                    category.isArchived ||
+                    !category.isBuiltIn)
+                  Text(
+                    category.isHidden
+                        ? 'Hidden'
+                        : category.isArchived
+                        ? 'Archived'
+                        : 'Custom',
+                    style: theme.textTheme.bodySmall,
                   ),
               ],
             ),
-          ],
-        ),
+          ),
+          PopupMenuButton<String>(
+            tooltip: 'Options for ${category.name}',
+            icon: const Icon(Icons.more_vert_rounded, size: 21),
+            onSelected: (action) => _categoryAction(context, ref, action),
+            itemBuilder: (_) => [
+              if (category.isBuiltIn)
+                PopupMenuItem(
+                  value: category.isHidden ? 'unhide' : 'hide',
+                  child: category.isHidden
+                      ? const MenuAction(
+                          Icons.visibility_outlined,
+                          'Show category',
+                        )
+                      : const MenuAction(
+                          Icons.visibility_off_outlined,
+                          'Hide category',
+                        ),
+                )
+              else if (category.isArchived)
+                const PopupMenuItem(
+                  value: 'restore',
+                  child: MenuAction(Icons.restore_rounded, 'Restore'),
+                )
+              else ...[
+                const PopupMenuItem(
+                  value: 'edit',
+                  child: MenuAction(Icons.edit_outlined, 'Rename'),
+                ),
+                const PopupMenuItem(
+                  value: 'delete',
+                  child: MenuAction(
+                    Icons.delete_outline_rounded,
+                    'Delete',
+                    destructive: true,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -217,8 +173,3 @@ class CategoryTile extends ConsumerWidget {
     }
   }
 }
-
-Color _color(String value) => Color(
-  0xFF000000 |
-      (int.tryParse(value.replaceFirst('#', ''), radix: 16) ?? 0x2563EB),
-);

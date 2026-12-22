@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../models/note_model.dart';
 import '../notes_ui_providers.dart';
+import 'note_editor_input_decoration.dart';
 
 class NoteTitleField extends ConsumerWidget {
   const NoteTitleField({super.key, this.note, this.textColor});
@@ -16,13 +17,11 @@ class NoteTitleField extends ConsumerWidget {
       noteEditorDraftProvider(note).select((draft) => draft.title),
     );
     final colors = Theme.of(context).colorScheme;
-    final color =
-        textColor ??
-        (Theme.of(context).brightness == Brightness.light
-            ? const Color(0xFF192A56)
-            : colors.onSurface);
-
+    final color = textColor ?? colors.onSurface;
     return TextFormField(
+      readOnly: ref.watch(
+        noteEditorDraftProvider(note).select((draft) => draft.isSaving),
+      ),
       initialValue: title,
       maxLines: null,
       minLines: 1,
@@ -30,10 +29,10 @@ class NoteTitleField extends ConsumerWidget {
       keyboardType: TextInputType.text,
       textCapitalization: TextCapitalization.sentences,
       style: TextStyle(
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w600,
         color: color,
-        fontSize: 20,
-        letterSpacing: -0.3,
+        fontSize: 26,
+        letterSpacing: -.7,
       ),
       onChanged: (value) {
         final draft = ref.read(noteEditorDraftProvider(note));
@@ -43,17 +42,10 @@ class NoteTitleField extends ConsumerWidget {
       },
       validator: (value) =>
           value == null || value.trim().isEmpty ? 'Please enter a title' : null,
-      decoration: InputDecoration(
-        hintText: 'Add a Title',
-        hintStyle: TextStyle(
-          fontWeight: FontWeight.w700,
-          color: color.withValues(alpha: 0.7),
-          fontSize: 20,
-          letterSpacing: -0.3,
-        ),
-        border: InputBorder.none,
-        isDense: true,
-        contentPadding: const EdgeInsets.symmetric(vertical: 6),
+      decoration: noteEditorInputDecoration(
+        context,
+        hint: 'Title',
+        isTitle: true,
       ),
     );
   }

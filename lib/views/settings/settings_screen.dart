@@ -26,38 +26,36 @@ class SettingsScreen extends StatelessWidget {
                 icon: const Icon(Icons.menu_rounded),
                 onPressed: () => appShellScaffoldKey.currentState?.openDrawer(),
               ),
-        title: Text(
-          AppStrings.settings,
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-        ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
+        title: const Text(AppStrings.settings),
       ),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
-          children: [
-            const SettingsSection(
-              title: AppStrings.theme,
-              child: SettingsThemeSection(),
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: ListView(
+              padding: const EdgeInsets.only(bottom: 32),
+              children: const [
+                SettingsSection(
+                  title: 'Appearance',
+                  child: SettingsThemeSection(),
+                ),
+                SettingsSection(
+                  title: 'Preferences',
+                  child: SettingsCurrencySection(),
+                ),
+                SettingsSection(
+                  title: AppStrings.security,
+                  child: SettingsSecuritySection(),
+                ),
+                SettingsAdPrivacySection(),
+                SettingsSection(
+                  title: 'Account',
+                  child: SettingsAccountSection(),
+                ),
+              ],
             ),
-        //    const SizedBox(height: 8),
-            const SettingsSection(
-              title: AppStrings.security,
-              child: SettingsSecuritySection(),
-            ),
-          //  const SizedBox(height: 18),
-            const SettingsSection(
-              title: 'Currency',
-              child: SettingsCurrencySection(),
-            ),
-        //    const SizedBox(height: 18),
-            const SettingsSection(
-              title: 'Account',
-              child: SettingsAccountSection(),
-            ),
-            const SettingsAdPrivacySection(),
-          ],
+          ),
         ),
       ),
     );

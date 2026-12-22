@@ -66,7 +66,7 @@ class RecentTransactionsList extends ConsumerWidget {
           final key = DateFormat('yyyy-MM-dd').format(date);
           grouped.putIfAbsent(key, () => []).add(transaction);
         }
-        final dateKeys = grouped.keys.toList();
+        final dateKeys = grouped.keys.toList()..sort((a, b) => b.compareTo(a));
 
         return SliverPadding(
           padding: EdgeInsets.zero,
@@ -144,52 +144,8 @@ class RecentTransactionsList extends ConsumerWidget {
     TransactionModel transaction,
   ) async {
     if (transaction.type == 'transfer') {
-      showDialog<void>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          title: const Row(
-            children: [
-              Icon(Icons.swap_horiz_rounded, color: Colors.blue),
-              SizedBox(width: 8),
-              Text('Transfer Details'),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                transaction.title,
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Amount: ${Formatters.dashboardCurrency(transaction.amount)}',
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Date: ${Formatters.date(DateTime.parse(transaction.date))}',
-              ),
-              if (transaction.note != null && transaction.note!.isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Text('Note: ${transaction.note}'),
-              ],
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Close'),
-            ),
-          ],
-        ),
-      );
+      final symbol = ref.read(currencySymbolProvider).value ?? r'$';
+      await showTransferDetails(context, transaction, symbol);
       return;
     }
 

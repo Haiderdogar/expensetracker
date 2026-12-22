@@ -19,7 +19,7 @@ class BudgetsScreen extends StatelessWidget {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      useSafeArea: true,
       builder: (_) => const AddBudgetSheet(),
     );
   }
