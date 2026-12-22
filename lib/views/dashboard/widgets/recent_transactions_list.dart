@@ -250,17 +250,18 @@ class _DashboardDaySection extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: EdgeInsets.fromLTRB(20, topPadding, 20, 8),
+          padding: EdgeInsets.fromLTRB(20, topPadding, 20, 2),
           child: Wrap(
             alignment: WrapAlignment.spaceBetween,
+            spacing: 8,
+            runSpacing: 4,
             children: [
               Text(
                 Formatters.smartDate(date),
                 style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w500,
                   color: scheme.onSurfaceVariant,
-                  letterSpacing: 0.2,
                 ),
               ),
               Text(
@@ -268,11 +269,9 @@ class _DashboardDaySection extends ConsumerWidget {
                     ? '••••'
                     : '${dailyNet >= 0 ? '+' : '-'}${Formatters.dashboardCurrency(dailyNet.abs(), symbol: symbol)}',
                 style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: dailyNet >= 0
-                      ? Colors.green.shade600
-                      : Colors.red.shade600,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w500,
+                  color: scheme.onSurfaceVariant,
                 ),
               ),
             ],

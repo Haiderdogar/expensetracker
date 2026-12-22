@@ -157,7 +157,7 @@ class _DaySection extends ConsumerWidget {
       children: [
         // ── Daily Header ─────────────────────────────────────────────
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 2),
           child: Wrap(
             alignment: WrapAlignment.spaceBetween,
             spacing: 8,
@@ -166,38 +166,22 @@ class _DaySection extends ConsumerWidget {
               Text(
                 Formatters.smartDate(date),
                 style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w500,
                   color: scheme.onSurfaceVariant,
-                  letterSpacing: 0.2,
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color:
-                      (dailyNet >= 0
-                              ? AppColors.incomeGreen
-                              : AppColors.expenseRed)
-                          .withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  '${dailyNet >= 0 ? '+' : ''}${Formatters.dashboardCurrency(dailyNet, symbol: symbol)}',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: dailyNet >= 0
-                        ? AppColors.incomeGreen
-                        : AppColors.expenseRed,
-                  ),
+              Text(
+                '${dailyNet >= 0 ? '+' : '-'}${Formatters.dashboardCurrency(dailyNet.abs(), symbol: symbol)}',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w500,
+                  color: scheme.onSurfaceVariant,
                 ),
               ),
             ],
           ),
         ),
-
-        // ── Transactions in this day ─────────────────────────────────
         ...transactions.map(
           (transaction) => TransactionTile(
             key: ValueKey(transaction.id),

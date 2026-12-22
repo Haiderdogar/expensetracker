@@ -2,7 +2,6 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../widgets/expensee_motion.dart';
@@ -19,7 +18,7 @@ class ExpensePieChart extends ConsumerWidget {
     final filter = ref.watch(analyticsFilterProvider);
     final symbol = ref.watch(currencySymbolProvider).value ?? '\$';
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final c = theme.colorScheme;
     final touchedIndex = ref.watch(pieChartTouchedIndexProvider);
 
     final items = breakdown.items;
@@ -40,7 +39,7 @@ class ExpensePieChart extends ConsumerWidget {
 
     final centerTitle = touchedItem != null
         ? touchedItem.category.name
-        : (isExpense ? 'Total Expense' : 'Total Income');
+        : (isExpense ? 'Total spent' : 'Total income');
 
     final centerAmount = touchedItem != null ? touchedItem.amount : total;
 
@@ -48,141 +47,111 @@ class ExpensePieChart extends ConsumerWidget {
         ? '${touchedItem.percentage.toStringAsFixed(1)}%'
         : '${items.length} ${items.length == 1 ? 'category' : 'categories'}';
 
+    void select(int? i) =>
+        ref.read(pieChartTouchedIndexProvider.notifier).state = i;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Header with title and Type Segmented Toggle (Expense vs Income)
         Wrap(
           alignment: WrapAlignment.spaceBetween,
           crossAxisAlignment: WrapCrossAlignment.center,
           spacing: 8,
-          runSpacing: 4,
           children: [
             Text(
-              'Category Breakdown',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+              'By category',
+              style: theme.textTheme.titleMedium?.copyWith(fontSize: 18),
             ),
-            SegmentedButton<String>(
-              showSelectedIcon: false,
-              style: ButtonStyle(
-                visualDensity: VisualDensity.compact,
-                padding: const WidgetStatePropertyAll(
-                  EdgeInsets.symmetric(horizontal: 8),
-                ),
-                side: WidgetStatePropertyAll(
-                  BorderSide(
-                    color: isDark ? Colors.white12 : AppColors.gray200,
-                  ),
-                ),
-              ),
-              segments: const [
-                ButtonSegment(
-                  value: 'expense',
-                  label: Text('Expense', style: TextStyle(fontSize: 12)),
-                ),
-                ButtonSegment(
-                  value: 'income',
-                  label: Text('Income', style: TextStyle(fontSize: 12)),
-                ),
-              ],
-              selected: {filter.categoryType},
-              onSelectionChanged: (selection) {
-                ref.read(pieChartTouchedIndexProvider.notifier).state = null;
+            PopupMenuButton<String>(
+              tooltip: 'Change breakdown',
+              initialValue: filter.categoryType,
+              onSelected: (type) {
+                select(null);
                 ref
                     .read(analyticsFilterProvider.notifier)
-                    .setCategoryType(selection.first);
+                    .setCategoryType(type);
               },
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'expense', child: Text('Expenses')),
+                PopupMenuItem(value: 'income', child: Text('Income')),
+              ],
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 13),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      isExpense ? 'Expenses' : 'Income',
+                      style: TextStyle(
+                        color: c.primary,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Icon(Icons.expand_more_rounded, color: c.primary, size: 20),
+                  ],
+                ),
+              ),
             ),
           ],
         ),
-        const SizedBox(height: 8),
-
-        if (items.isEmpty) ...[
-          Container(
-            height: 180,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: isDark ? AppColors.deepForest : AppColors.gray50,
-              borderRadius: BorderRadius.circular(16),
+        if (items.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 44),
+            child: Text(
+              isExpense
+                  ? 'No expenses in this period'
+                  : 'No income in this period',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: c.onSurfaceVariant),
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.pie_chart_outline_rounded,
-                  size: 42,
-                  color: isDark ? AppColors.gray600 : AppColors.gray400,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'No ${isExpense ? 'expense' : 'income'} data for this period',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: isDark ? AppColors.gray400 : AppColors.gray600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ] else ...[
-          // Donut Chart
+          )
+        else ...[
+          const SizedBox(height: 6),
           SizedBox(
-            height: 180,
+            height: 202,
             child: Stack(
               alignment: Alignment.center,
               children: [
                 PieChart(
                   PieChartData(
+                    startDegreeOffset: -90,
+                    sectionsSpace: items.length > 1 ? 3 : 0,
+                    centerSpaceRadius: 80,
                     pieTouchData: PieTouchData(
-                      touchCallback: (event, pieTouchResponse) {
-                        if (!event.isInterestedForInteractions ||
-                            pieTouchResponse == null ||
-                            pieTouchResponse.touchedSection == null) {
-                          return;
+                      touchCallback: (event, response) {
+                        final i = response?.touchedSection?.touchedSectionIndex;
+                        if (event is FlTapUpEvent &&
+                            i != null &&
+                            i >= 0 &&
+                            i < items.length) {
+                          select(i == effectiveTouchedIndex ? null : i);
                         }
-                        ref
-                            .read(pieChartTouchedIndexProvider.notifier)
-                            .state = pieTouchResponse
-                            .touchedSection!
-                            .touchedSectionIndex;
                       },
                     ),
-                    borderData: FlBorderData(show: false),
-                    sectionsSpace: 2.5,
-                    centerSpaceRadius: 64,
-                    sections: List.generate(items.length, (i) {
-                      final isTouched = i == effectiveTouchedIndex;
-                      final item = items[i];
-                      final showTitle = isTouched || item.percentage >= 7.0;
-
-                      return PieChartSectionData(
-                        value: item.amount,
-                        title: '${item.percentage.toStringAsFixed(0)}%',
-                        color: item.color,
-                        radius: isTouched ? 34 : 28,
-                        showTitle: showTitle,
-                        titleStyle: TextStyle(
-                          color: item.color.computeLuminance() > 0.5
-                              ? Colors.black
-                              : Colors.white,
-                          fontSize: isTouched ? 12 : 10,
-                          fontWeight: FontWeight.bold,
+                    sections: [
+                      for (final (i, item) in items.indexed)
+                        PieChartSectionData(
+                          value: item.amount,
+                          radius: effectiveTouchedIndex == i ? 21 : 16,
+                          color: sliceColor(i).withValues(
+                            alpha:
+                                touchedItem == null ||
+                                    i == effectiveTouchedIndex
+                                ? 1
+                                : .35,
+                          ),
+                          showTitle: false,
                         ),
-                      );
-                    }),
+                    ],
                   ),
-                  duration: motionTime(context, 180),
+                  duration: motionTime(context, 220),
                 ),
-                // Donut Center Content
                 GestureDetector(
-                  onTap: () {
-                    ref.read(pieChartTouchedIndexProvider.notifier).state =
-                        null;
-                  },
+                  onTap: touchedItem == null ? null : () => select(null),
                   child: SizedBox(
-                    width: 110,
-                    height: 100,
+                    width: 135,
+                    height: 106,
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Column(
@@ -190,38 +159,30 @@ class ExpensePieChart extends ConsumerWidget {
                         children: [
                           Text(
                             centerTitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: isDark
-                                  ? AppColors.gray400
-                                  : AppColors.gray600,
-                              fontWeight: FontWeight.w600,
+                            style: TextStyle(
+                              color: c.onSurfaceVariant,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
-                          const SizedBox(height: 2),
+                          const SizedBox(height: 4),
                           Text(
                             Formatters.dashboardCurrency(
                               centerAmount,
                               symbol: symbol,
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
+                            style: const TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: -.9,
                             ),
                           ),
-                          const SizedBox(height: 2),
+                          const SizedBox(height: 4),
                           Text(
                             centerSubtitle,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: touchedItem != null
-                                  ? touchedItem.color
-                                  : theme.colorScheme.primary,
+                            style: TextStyle(
+                              color: c.onSurfaceVariant,
+                              fontSize: 12.5,
                             ),
                           ),
                         ],
@@ -232,15 +193,11 @@ class ExpensePieChart extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(height: 12),
-
-          // Category Tiles
+          const SizedBox(height: 10),
           AnalyticsCategoryList(
             items: items,
             selectedIndex: effectiveTouchedIndex,
-            onSelect: (index) {
-              ref.read(pieChartTouchedIndexProvider.notifier).state = index;
-            },
+            onSelect: select,
           ),
         ],
       ],

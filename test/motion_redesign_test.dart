@@ -10,7 +10,12 @@ import 'package:expensetracker/providers/auth_provider.dart';
 import 'package:expensetracker/providers/budget_provider.dart';
 import 'package:expensetracker/providers/category_provider.dart';
 import 'package:expensetracker/providers/transaction_provider.dart';
+import 'package:expensetracker/views/analytics/widgets/expense_pie_chart.dart';
+import 'package:expensetracker/views/app_shell/app_shell_providers.dart';
 import 'package:expensetracker/views/budgets/widgets/budget_progress_tile.dart';
+import 'package:expensetracker/views/dashboard/widgets/dashboard_budget.dart';
+import 'package:expensetracker/views/dashboard/widgets/recent_transactions_header.dart';
+import 'package:expensetracker/widgets/financial_summary.dart';
 import 'package:expensetracker/views/dashboard/widgets/recent_transactions_list.dart';
 import 'package:expensetracker/views/transactions/widgets/transaction_form.dart';
 import 'package:expensetracker/widgets/expensee_motion.dart';
@@ -221,4 +226,59 @@ void main() {
     await t.pumpAndSettle();
     expect(find.textContaining(r'$10 over budget'), findsOneWidget);
   });
+
+  testWidgets('Hiding the balance also hides its currency and cents', (
+    t,
+  ) async {
+    for (final hidden in [false, true]) {
+      await t.pumpWidget(
+        MaterialApp(
+          home: Material(
+            child: MoneyHeading(symbol: 'Rs', amount: 1250.75, hidden: hidden),
+          ),
+        ),
+      );
+      final amount = find.descendant(
+        of: find.byType(MoneyHeading),
+        matching: find.byType(Text),
+      );
+      final label = t.widget<Text>(amount);
+      expect(label.textSpan!.toPlainText(), hidden ? '••••••' : 'Rs 1,250.75');
+      expect(label.semanticsLabel, hidden ? 'Amount hidden' : null);
+    }
+  });
+
+  testWidgets('The category list and chart share a selection', (t) async {
+    await _mount(t, const SingleChildScrollView(child: ExpensePieChart()));
+    expect(find.text('Total spent'), findsOneWidget);
+    await t.tap(find.text('Food'));
+    await t.pumpAndSettle();
+    expect(find.text('100.0%'), findsOneWidget);
+    await t.tap(find.text('Food').last);
+    await t.pumpAndSettle();
+    expect(find.text('Total spent'), findsOneWidget);
+  });
+
+  testWidgets('Home opens activity and loads the target tab', (t) async {
+    final c = await _mount(t, const RecentTransactionsHeader());
+    c.listen(appShellNavigationIndexProvider, (_, _) {});
+    c.listen(appShellVisitedIndexesProvider, (_, _) {});
+    await t.tap(find.text('See all'));
+    await t.pumpAndSettle();
+    expect(c.read(appShellNavigationIndexProvider), 1);
+    expect(c.read(appShellVisitedIndexesProvider), contains(1));
+  });
+
+  testWidgets(
+    'Home names the over-budget category and leaves the percentage uncapped',
+    (t) async {
+      final c = await _mount(t, const DashboardBudget());
+      await c
+          .read(transactionsProvider.notifier)
+          .add(_purchase.copyWith(id: 'two'));
+      await t.pumpAndSettle();
+      expect(find.text('Food over budget'), findsOneWidget);
+      expect(find.text('120% used'), findsOneWidget);
+    },
+  );
 }

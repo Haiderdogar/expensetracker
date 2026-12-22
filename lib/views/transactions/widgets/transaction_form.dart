@@ -12,6 +12,7 @@ import '../../../providers/auth_provider.dart';
 import '../../../providers/budget_provider.dart';
 import '../../../providers/category_provider.dart';
 import '../../../providers/transaction_provider.dart';
+import '../../../widgets/category_badge.dart';
 import '../../../widgets/custom_button.dart';
 import '../../../widgets/custom_text_field.dart';
 import '../../../widgets/expensee_motion.dart';
@@ -35,13 +36,14 @@ class TransactionForm extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final draft = ref.watch(transactionFormProvider(transaction));
+    final c = Theme.of(context).colorScheme;
     return Form(
       key: _formKey,
       child: ListView(
         padding: EdgeInsets.fromLTRB(
-          18,
+          20,
           10,
-          18,
+          20,
           20 + MediaQuery.viewPaddingOf(context).bottom,
         ),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -57,9 +59,9 @@ class TransactionForm extends ConsumerWidget {
                   draft: draft,
                   onChanged: (type) => _changeType(ref, draft, type),
                 ),
-                const SizedBox(height: 5),
+                const SizedBox(height: 14),
               ],
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               // Key on amount ensures the field rebuilds with the correct
               // per-tab initialValue whenever the user switches expense/income.
               CustomTextField(
@@ -67,22 +69,17 @@ class TransactionForm extends ConsumerWidget {
                 initialValue: draft.amount,
                 label: AppStrings.amount,
                 inputStyle: const TextStyle(
-                  fontSize: 30,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -.9,
+                  fontSize: 46,
+                  height: 1.15,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -2,
                 ),
                 hint: '0.00',
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
                 inputFormatters: [_amountInputFormatter],
-                prefix: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 12,
-                  ),
-                  child: Text(ref.watch(currencySymbolProvider).value ?? '\$'),
-                ),
+                amountSymbol: ref.watch(currencySymbolProvider).value ?? r'$',
                 validator: (value) {
                   if (value == null || value.isEmpty) return 'Required';
                   if (!RegExp(r'^\d*\.?\d{0,2}$').hasMatch(value)) {
@@ -97,31 +94,65 @@ class TransactionForm extends ConsumerWidget {
                 onChanged: (value) =>
                     _updateDraft(ref, draft.copyWith(amount: value)),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 20),
+              const Divider(),
+              const SizedBox(height: 10),
               _CategorySelector(transaction: transaction, draft: draft),
               if (draft.type == 'expense' && draft.categoryId != null)
                 _BudgetHint(transaction: transaction, draft: draft),
-              const SizedBox(height: 15),
+              const SizedBox(height: 20),
+              const Divider(),
               _TitleField(transaction: transaction, draft: draft),
-              const SizedBox(height: 14),
+              const Divider(),
+              InkWell(
+                onTap: () => _pickDateTime(context, ref, draft),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 19),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.calendar_today_outlined,
+                        color: c.onSurfaceVariant,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 12),
+                      const Text(
+                        'Date',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w500,
+                          fontSize: 14.5,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          Formatters.dateTime(draft.date),
+                          textAlign: TextAlign.end,
+                          style: TextStyle(fontSize: 14, color: c.onSurface),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 18,
+                        color: c.onSurfaceVariant,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const Divider(),
               CustomTextField(
                 initialValue: draft.note,
-                label: AppStrings.note,
-                hint: draft.type == 'income'
-                    ? 'Add details of your income'
-                    : 'Add details of your expense',
+                label: 'Note',
+                rowIcon: Icons.notes_rounded,
+                hint: 'Optional',
                 maxLines: 2,
                 onChanged: (value) =>
                     _updateDraft(ref, draft.copyWith(note: value)),
               ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text('${AppStrings.date} & Time'),
-                subtitle: Text(Formatters.dateTime(draft.date)),
-                trailing: const Icon(Icons.calendar_today),
-                onTap: () => _pickDateTime(context, ref, draft),
-              ),
-              const SizedBox(height: 12),
+              const Divider(),
+              const SizedBox(height: 32),
               CustomButton(
                 label: AppStrings.save,
                 isLoading: draft.isSaving,
@@ -263,11 +294,19 @@ class _TypeSelector extends StatelessWidget {
     return SegmentedButton<String>(
       showSelectedIcon: false,
       style: SegmentedButton.styleFrom(
-        backgroundColor: Theme.of(context).colorScheme.surface,
-        selectedBackgroundColor: Theme.of(context).colorScheme.primary,
-        selectedForegroundColor: Theme.of(context).colorScheme.onPrimary,
+        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+        selectedBackgroundColor: Theme.of(context).colorScheme.primaryContainer,
+        selectedForegroundColor: Theme.of(
+          context,
+        ).colorScheme.onPrimaryContainer,
+        foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
         side: BorderSide.none,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        textStyle: const TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+        ),
         minimumSize: const Size(0, 48),
       ),
       segments: const [
@@ -299,19 +338,20 @@ class _CategorySelector extends ConsumerWidget {
           children: [
             Text(
               AppStrings.category,
-              style: Theme.of(
-                context,
-              ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+                fontSize: 16,
+              ),
             ),
             TextButton.icon(
               onPressed: () => _addCategory(context, ref),
               icon: const Icon(Icons.add_rounded, size: 16),
-              label: const Text('New'),
+              label: const Text('New category'),
               style: TextButton.styleFrom(
                 visualDensity: VisualDensity.compact,
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 textStyle: const TextStyle(
-                  fontFamily: 'Jakarta',
+                  fontFamily: 'Inter',
                   fontWeight: FontWeight.w600,
                   fontSize: 13,
                 ),
@@ -393,24 +433,33 @@ class _CategorySelector extends ConsumerWidget {
                               choose(result);
                             }
                           },
-                          child: const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 9),
-                            child: Column(
-                              children: [
-                                SizedBox(
-                                  height: 34,
-                                  child: Icon(Icons.grid_view_rounded),
-                                ),
-                                SizedBox(height: 5),
-                                Text(
-                                  'More',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
+                          child: Column(
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.all(5),
+                                child: CircleAvatar(
+                                  radius: 23,
+                                  backgroundColor: Theme.of(
+                                    context,
+                                  ).colorScheme.surfaceContainerHighest,
+                                  child: Icon(
+                                    Icons.more_horiz_rounded,
+                                    size: 23,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurface,
                                   ),
                                 ),
-                              ],
-                            ),
+                              ),
+                              const SizedBox(height: 5),
+                              const Text(
+                                'More',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -570,7 +619,7 @@ class _CategoryPickerSheet extends StatelessWidget {
                       mainAxisSpacing: 8,
                       crossAxisSpacing: 8,
                       mainAxisExtent:
-                          70 + MediaQuery.textScalerOf(context).scale(22),
+                          70 + MediaQuery.textScalerOf(context).scale(34),
                     ),
                     itemCount: categories.length,
                     itemBuilder: (context, index) {
@@ -608,100 +657,55 @@ class _CategoryChoiceTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    return Material(
-      color: isSelected
-          ? colorScheme.primaryContainer.withValues(alpha: 0.48)
-          : colorScheme.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(15),
+    return Semantics(
+      button: true,
+      selected: isSelected,
       child: InkWell(
-        borderRadius: BorderRadius.circular(15),
+        borderRadius: BorderRadius.circular(10),
         onTap: onTap,
-        child: AnimatedContainer(
-          duration: motionTime(context, 180),
-          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 7),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(15),
-            border: Border.all(
-              color: isSelected
-                  ? colorScheme.primary
-                  : colorScheme.outlineVariant,
-              width: isSelected ? 1.5 : 0.8,
-            ),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  _CategoryIcon(category: category, size: 34),
-                  if (isSelected)
-                    Positioned(
-                      right: -4,
-                      top: -4,
-                      child: Container(
-                        width: 16,
-                        height: 16,
-                        decoration: BoxDecoration(
-                          color: colorScheme.primary,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: colorScheme.surfaceContainerLow,
-                            width: 1.5,
-                          ),
-                        ),
-                        child: Icon(
-                          Icons.check_rounded,
-                          size: 10,
-                          color: colorScheme.onPrimary,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 5),
-              Text(
-                category.name,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  fontSize: 10.5,
-                  height: 1.1,
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  color: isSelected
-                      ? colorScheme.primary
-                      : colorScheme.onSurface,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            AnimatedContainer(
+              duration: motionTime(context, 170),
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: isSelected ? colorScheme.primary : Colors.transparent,
+                  width: 2,
                 ),
               ),
-            ],
-          ),
+              child: isSelected
+                  ? CircleAvatar(
+                      radius: 23,
+                      backgroundColor: colorScheme.primary,
+                      child: Icon(
+                        categoryIconFromName(category.icon),
+                        color: colorScheme.onPrimary,
+                        size: 22,
+                      ),
+                    )
+                  : CategoryBadge(
+                      color: categoryColorFromHex(category.color),
+                      icon: categoryIconFromName(category.icon),
+                      size: 46,
+                    ),
+            ),
+            const SizedBox(height: 5),
+            Text(
+              category.name,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                color: isSelected ? colorScheme.primary : colorScheme.onSurface,
+              ),
+            ),
+          ],
         ),
-      ),
-    );
-  }
-}
-
-class _CategoryIcon extends StatelessWidget {
-  const _CategoryIcon({required this.category, required this.size});
-
-  final CategoryModel category;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final tint = categoryColorFromHex(category.color);
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: tint.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(size * 0.32),
-      ),
-      child: Icon(
-        categoryIconFromName(category.icon),
-        color: tint,
-        size: size * 0.52,
       ),
     );
   }
@@ -751,7 +755,16 @@ class _TitleField extends ConsumerWidget {
       key: ValueKey('title_${draft.type}'),
       initialValue: draft.title ?? '',
       label: AppStrings.title,
-      hint: 'Optional · defaults to the category',
+      rowIcon: Icons.short_text_rounded,
+      hint: draft.categoryId == null
+          ? 'Optional'
+          : ref
+                    .watch(categoriesProvider)
+                    .value
+                    ?.where((c) => c.id == draft.categoryId)
+                    .firstOrNull
+                    ?.name ??
+                'Optional',
       onChanged: (value) =>
           ref.read(transactionFormProvider(transaction).notifier).state = draft
               .copyWith(title: value),
@@ -794,21 +807,38 @@ class _BudgetHint extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final color = left < 0 ? scheme.error : scheme.primary;
     final symbol = ref.watch(currencySymbolProvider).value ?? r'$';
+    final value = Formatters.dashboardCurrency(left.abs(), symbol: symbol);
     return AnimatedContainer(
-      duration: motionTime(context, 220),
-      margin: const EdgeInsets.only(top: 12),
-      padding: const EdgeInsets.all(12),
+      duration: motionTime(context, 180),
+      margin: const EdgeInsets.only(top: 18),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: .09),
-        borderRadius: BorderRadius.circular(14),
+        color: color.withValues(alpha: .08),
+        borderRadius: BorderRadius.circular(10),
       ),
-      child: Text(
-        'After saving · ${item.categoryName} · ${Formatters.dashboardCurrency(left.abs(), symbol: symbol)} ${left < 0 ? "over budget" : "left"}',
-        style: TextStyle(
-          color: color,
-          fontWeight: FontWeight.w700,
-          fontSize: 12,
-        ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      child: Row(
+        children: [
+          Icon(
+            left < 0
+                ? Icons.error_outline_rounded
+                : Icons.check_circle_outline_rounded,
+            size: 18,
+            color: color,
+          ),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Text(
+              left < 0
+                  ? '$value over budget for ${item.categoryName} after saving'
+                  : '$value left in ${item.categoryName} after saving',
+              style: TextStyle(
+                color: color,
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

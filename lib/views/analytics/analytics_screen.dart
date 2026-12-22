@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/utils/global_keys.dart';
 import 'analytics_filters_provider.dart';
+import 'analytics_data_providers.dart';
 import 'widgets/analytics_category_section.dart';
 import 'widgets/analytics_custom_date_range.dart';
 import 'widgets/analytics_summary_cards.dart';
@@ -24,7 +25,7 @@ class AnalyticsScreen extends StatelessWidget {
         title: const Text(AppStrings.analytics),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 3, 16, 110),
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 110),
         children: const [
           _AnalyticsTimeRangeSection(),
           _AnalyticsCustomRangeSection(),
@@ -48,6 +49,7 @@ class _AnalyticsTimeRangeSection extends ConsumerWidget {
     return AnalyticsTimeRangeFilter(
       selected: filter.timeRange,
       onChanged: (range) {
+        ref.read(pieChartTouchedIndexProvider.notifier).state = null;
         if (range == 'custom' && accountCreatedAt != null) {
           ref
               .read(analyticsFilterProvider.notifier)

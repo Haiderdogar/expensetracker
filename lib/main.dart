@@ -18,7 +18,7 @@ void main() {
   final widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(() async* {
     final license = await rootBundle.loadString('assets/fonts/OFL.txt');
-    yield LicenseEntryWithLineBreaks(['Plus Jakarta Sans'], license);
+    yield LicenseEntryWithLineBreaks(['Inter'], license);
   });
   FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
   runApp(

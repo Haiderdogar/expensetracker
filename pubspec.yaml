@@ -48,9 +48,9 @@ dev_dependencies:
 flutter_launcher_icons:
   android: true
   ios: false
-  image_path: "assets/icon.png"
+  image_path: "branding/launcher.png"
   adaptive_icon_background: "#FFFFFF"
-  adaptive_icon_foreground: "assets/icon.png"
+  adaptive_icon_foreground: "branding/foreground.png"
   adaptive_icon_foreground_inset: 20
   remove_alpha_ios: true
 
@@ -58,19 +58,19 @@ flutter_launcher_icons:
 flutter_native_splash:
   # Center the app icon on a background that follows the device theme.
   color: "#FFFFFF"
-  image: assets/icon.png
+  image: branding/mark.png
 
-  # Dark mode – deep navy canvas
-  color_dark: "#111827"
-  image_dark: assets/icon.png
+  # Dark mode – deep charcoal canvas
+  color_dark: "#101413"
+  image_dark: branding/mark_dark.png
 
   # Android 12+ Splash API
   # Use a smaller, padded logo to fit Android's system splash-icon safe area.
   android_12:
     color: "#FFFFFF"
-    image: assets/splash_icon_android12.png
-    color_dark: "#111827"
-    image_dark: assets/splash_icon_android12.png
+    image: branding/splash12.png
+    color_dark: "#101413"
+    image_dark: branding/splash12_dark.png
 
   android: true
   ios: false
@@ -80,9 +80,16 @@ flutter_native_splash:
 flutter:
   uses-material-design: true
   assets:
-    - assets/
+    - assets/wallet.webp
+    - assets/wallet-motion.webp
+    - assets/insights.webp
+    - assets/insights-motion.webp
+    - assets/goal.webp
+    - assets/goal-motion.webp
+    - assets/google-g.png
+    - assets/notebook.png
     - assets/fonts/OFL.txt
   fonts:
-    - family: Jakarta
+    - family: Inter
       fonts:
-        - asset: assets/fonts/PlusJakartaSans.ttf
+        - asset: assets/fonts/Inter.ttf

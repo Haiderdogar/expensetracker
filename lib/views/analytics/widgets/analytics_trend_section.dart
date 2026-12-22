@@ -7,11 +7,9 @@ class AnalyticsTrendSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Card(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(16, 8, 16, 14),
-        child: SpendingBarChart(),
-      ),
+    return const Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [Divider(), SizedBox(height: 12), SpendingBarChart()],
     );
   }
 }

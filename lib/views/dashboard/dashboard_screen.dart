@@ -44,7 +44,7 @@ class _DashboardRefreshBody extends ConsumerWidget {
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           const SliverPadding(
-            padding: EdgeInsets.fromLTRB(16, 6, 16, 0),
+            padding: EdgeInsets.fromLTRB(20, 4, 20, 0),
             sliver: SliverToBoxAdapter(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -52,7 +52,7 @@ class _DashboardRefreshBody extends ConsumerWidget {
                   DashboardSummaryCard(),
                   SizedBox(height: 10),
                   DashboardBudget(),
-                  SizedBox(height: 5),
+                  SizedBox(height: 14),
                   RecentTransactionsHeader(),
                 ],
               ),

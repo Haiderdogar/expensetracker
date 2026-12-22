@@ -1,10 +1,10 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/formatters.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../widgets/expensee_motion.dart';
-import '../../../widgets/financial_summary.dart';
 
 class BudgetSummaryCard extends ConsumerWidget {
   const BudgetSummaryCard({
@@ -23,39 +23,137 @@ class BudgetSummaryCard extends ConsumerWidget {
         Formatters.dashboardCurrency(amount, symbol: symbol);
     final remaining = totalBudget - totalSpent;
     final ratio = totalBudget > 0 ? totalSpent / totalBudget : 0.0;
-    return FinancialSummary(
-      title: remaining < 0 ? 'Over budget' : 'Budget remaining',
-      amount: format(remaining.abs()),
-      scene: MoneyScene.goal,
-      footer: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    final c = Theme.of(context).colorScheme;
+    final tone = remaining < 0 ? c.error : c.primary;
+    return Padding(
+      padding: const EdgeInsets.only(top: 18, bottom: 19),
+      child: Column(
         children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              Text('${format(totalSpent)} of ${format(totalBudget)}'),
-              Text('${(ratio * 100).round()}% used'),
-            ],
-          ),
-          const SizedBox(height: 10),
-          TweenAnimationBuilder<double>(
-            duration: motionTime(context, 700),
-            curve: Curves.easeOutCubic,
-            tween: Tween(begin: 0, end: ratio.clamp(0, 1)),
-            builder: (context, value, _) => LinearProgressIndicator(
-              value: value,
-              minHeight: 8,
-              borderRadius: BorderRadius.circular(8),
-              color: remaining < 0
-                  ? const Color(0xffffbcad)
-                  : const Color(0xff8bffdf),
-              backgroundColor: Colors.white24,
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 268),
+              child: AspectRatio(
+                aspectRatio: 1.84,
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: ratio.clamp(0, 1)),
+                  duration: motionTime(context, 690),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, t, child) => CustomPaint(
+                    painter: _Arc(t, tone, c.surfaceContainerHighest),
+                    child: child,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(38, 32, 38, 4),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.bottomCenter,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            remaining < 0 ? 'Over budget' : 'Remaining',
+                            style: TextStyle(
+                              color: c.onSurfaceVariant,
+                              fontSize: 14,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            format(remaining.abs()),
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 34,
+                              letterSpacing: -1.5,
+                              color: remaining < 0 ? c.error : c.onSurface,
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          Text(
+                            '${(ratio * 100).round()}% used',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: tone,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ),
+          ),
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              for (final stat in [
+                ('Spent', totalSpent),
+                ('Budgeted', totalBudget),
+              ]) ...[
+                if (stat.$1 == 'Budgeted')
+                  Container(height: 34, width: 1, color: c.outlineVariant),
+                Expanded(
+                  child: Column(
+                    children: [
+                      Text(
+                        stat.$1,
+                        style: TextStyle(
+                          color: c.onSurfaceVariant,
+                          fontSize: 13,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          format(stat.$2),
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: -.4,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
           ),
         ],
       ),
     );
   }
+}
+
+class _Arc extends CustomPainter {
+  const _Arc(this.progress, this.color, this.track);
+  final double progress;
+  final Color color, track;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.width / 2);
+    final r = size.width / 2 - 10;
+    final rect = Rect.fromCircle(center: center, radius: r);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 17
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(rect, math.pi, math.pi, false, paint..color = track);
+    if (progress <= 0) return;
+    canvas.drawArc(
+      rect,
+      math.pi,
+      math.pi * progress,
+      false,
+      paint..color = color,
+    );
+    final point = center + Offset.fromDirection(math.pi * (1 + progress), r);
+    canvas.drawCircle(point, 3.2, Paint()..color = Colors.white);
+  }
+
+  @override
+  bool shouldRepaint(_Arc old) =>
+      old.progress != progress || old.color != color || old.track != track;
 }

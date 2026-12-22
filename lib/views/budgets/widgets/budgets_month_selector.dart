@@ -16,9 +16,13 @@ class BudgetsMonthSelector extends ConsumerWidget {
     final isCurrentMonth =
         selectedMonth.year == now.year && selectedMonth.month == now.month;
 
-    return Card(
+    return Material(
+      color: Theme.of(
+        context,
+      ).colorScheme.surfaceContainerHighest.withValues(alpha: .6),
+      borderRadius: BorderRadius.circular(12),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        padding: EdgeInsets.zero,
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -43,16 +47,10 @@ class BudgetsMonthSelector extends ConsumerWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      Icons.calendar_month_rounded,
-                      size: 18,
-                      color: theme.colorScheme.primary,
-                    ),
-                    const SizedBox(width: 6),
                     Text(
                       Formatters.monthYearLabel(selectedMonth),
                       style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     if (!isCurrentMonth) ...[
@@ -77,8 +75,8 @@ class BudgetsMonthSelector extends ConsumerWidget {
                           child: Text(
                             'Current',
                             style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
                               color: theme.colorScheme.primary,
                             ),
                           ),

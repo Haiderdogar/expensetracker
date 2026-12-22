@@ -14,7 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../widgets/expensee_motion.dart';
+import '../../../widgets/expensee_brand.dart';
 
 /// Account setup shown after login. This is deliberately separate from the
 /// introductory onboarding carousel shown on first launch.
@@ -41,8 +41,11 @@ class WalletCurrencySetupScreen extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const _WelcomeArtwork(),
-                    const SizedBox(height: 10),
+                    const Align(
+                      alignment: Alignment.centerLeft,
+                      child: ExpenseeBrand(),
+                    ),
+                    const SizedBox(height: 50),
                     const _OnboardingHeader(),
                     const SizedBox(height: 18),
                     const _WalletNameInput(),
@@ -61,48 +64,24 @@ class WalletCurrencySetupScreen extends StatelessWidget {
   }
 }
 
-class _WelcomeArtwork extends StatelessWidget {
-  const _WelcomeArtwork();
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: const SizedBox.square(
-        dimension: 165,
-        child: OrbitArt(MoneyScene.wallet),
-      ),
-    );
-  }
-}
-
 class _OnboardingHeader extends StatelessWidget {
   const _OnboardingHeader();
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Text('Set up your wallet', style: theme.textTheme.headlineMedium),
+        const SizedBox(height: 12),
         Text(
-          AppStrings.welcome,
-          textAlign: TextAlign.center,
-          style: theme.textTheme.headlineMedium?.copyWith(
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.6,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          AppStrings.setupWallet,
-          textAlign: TextAlign.center,
+          'Give your wallet a name and choose the currency you use most.',
           style: theme.textTheme.bodyLarge?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
             height: 1.5,
-            color: colors.onSurface.withValues(alpha: 0.62),
           ),
         ),
+        const SizedBox(height: 10),
       ],
     );
   }

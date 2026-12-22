@@ -14,31 +14,37 @@ abstract final class AppTheme {
       seedColor: AppColors.primaryEmerald,
       brightness: brightness,
       primary: dark ? AppColors.mintAccent : AppColors.primaryEmerald,
-      onPrimary: dark ? AppColors.gray900 : Colors.white,
+      onPrimary: dark ? AppColors.deepForest : Colors.white,
       surface: sheet,
       surfaceContainerLow: sheet,
       surfaceContainerHighest: dark
-          ? const Color(0xff26334f)
-          : const Color(0xffecf0fa),
-      onSurface: dark ? const Color(0xfff1f5ff) : const Color(0xff121e40),
+          ? const Color(0xff29312e)
+          : const Color(0xffeef2f0),
+      onSurface: dark ? const Color(0xfff3f6f5) : const Color(0xff101a17),
       onSurfaceVariant: dark
-          ? const Color(0xffb3c1de)
-          : const Color(0xff586782),
-      outlineVariant: dark ? const Color(0xff33405c) : const Color(0xffe0e6f3),
-      error: dark ? const Color(0xffff9897) : const Color(0xffbb263e),
+          ? const Color(0xffa7b5af)
+          : const Color(0xff5b6965),
+      primaryContainer: dark
+          ? const Color(0xff133e33)
+          : const Color(0xffd9f5eb),
+      onPrimaryContainer: dark
+          ? const Color(0xffabf2d9)
+          : const Color(0xff004734),
+      outlineVariant: dark ? const Color(0xff303a35) : const Color(0xffe4e9e7),
+      error: dark ? const Color(0xffff9897) : const Color(0xffb23832),
     );
     final base = ThemeData(
       colorScheme: scheme,
-      fontFamily: 'Jakarta',
+      fontFamily: 'Inter',
       useMaterial3: true,
     );
     final type = base.textTheme;
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(17),
+      borderRadius: BorderRadius.circular(12),
     );
     OutlineInputBorder outline(Color color, [double width = 1]) =>
         OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: color, width: width),
         );
     return base.copyWith(
@@ -46,15 +52,15 @@ abstract final class AppTheme {
       textTheme: type.copyWith(
         titleMedium: type.titleMedium?.copyWith(
           letterSpacing: -.4,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w600,
         ),
         titleLarge: type.titleLarge?.copyWith(
           letterSpacing: -.7,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w600,
         ),
         headlineMedium: type.headlineMedium?.copyWith(
           letterSpacing: -1,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w600,
         ),
         bodySmall: type.bodySmall?.copyWith(
           color: scheme.onSurfaceVariant,
@@ -68,12 +74,18 @@ abstract final class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleSpacing: 4,
+        titleSpacing: 6,
         titleTextStyle: type.titleLarge?.copyWith(
-          fontWeight: FontWeight.w800,
+          fontSize: 21,
+          fontWeight: FontWeight.w600,
           letterSpacing: -.7,
           color: scheme.onSurface,
         ),
+      ),
+      dividerTheme: DividerThemeData(
+        space: 1,
+        thickness: 0.8,
+        color: scheme.outlineVariant,
       ),
       dividerColor: scheme.outlineVariant,
       cardTheme: CardThemeData(
@@ -81,13 +93,13 @@ abstract final class AppTheme {
         elevation: 0,
         margin: const EdgeInsets.symmetric(vertical: 6),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(15),
           side: BorderSide(color: scheme.outlineVariant.withValues(alpha: .72)),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: sheet,
+        fillColor: scheme.surfaceContainerHighest.withValues(alpha: .58),
         border: outline(scheme.outlineVariant),
         enabledBorder: outline(scheme.outlineVariant),
         focusedBorder: outline(scheme.primary, 1.6),
@@ -100,18 +112,18 @@ abstract final class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           shape: shape,
-          textStyle: type.labelLarge?.copyWith(fontWeight: FontWeight.w800),
+          textStyle: type.labelLarge?.copyWith(fontWeight: FontWeight.w600),
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: AppColors.primaryEmerald,
-        foregroundColor: Colors.white,
-        elevation: 2,
-        shape: shape,
+        backgroundColor: scheme.primary,
+        foregroundColor: scheme.onPrimary,
+        elevation: 0,
+        shape: const CircleBorder(),
       ),
       chipTheme: base.chipTheme.copyWith(
         labelStyle: TextStyle(
-          fontFamily: 'Jakarta',
+          fontFamily: 'Inter',
           fontSize: 12,
           fontWeight: FontWeight.w700,
           color: scheme.onSurface,

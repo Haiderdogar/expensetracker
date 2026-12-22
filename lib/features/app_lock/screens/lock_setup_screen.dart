@@ -27,12 +27,16 @@ class LockSetupScreen extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            Image.asset(
-                              'assets/lock_icon.png',
-                              width: 200,
-                              height: 200,
-                              fit: BoxFit.cover,
-                              semanticLabel: 'App lock',
+                            CircleAvatar(
+                              radius: 48,
+                              backgroundColor:
+                                  theme.colorScheme.primaryContainer,
+                              child: Icon(
+                                Icons.lock_outline_rounded,
+                                color: theme.colorScheme.primary,
+                                size: 44,
+                                semanticLabel: 'App lock',
+                              ),
                             ),
                             const SizedBox(height: 38),
                             const LockSetupContent(),

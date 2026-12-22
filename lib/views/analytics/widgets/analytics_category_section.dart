@@ -7,11 +7,9 @@ class AnalyticsCategorySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Card(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(16, 8, 16, 14),
-        child: ExpensePieChart(),
-      ),
+    return const Padding(
+      padding: EdgeInsets.only(top: 14, bottom: 14),
+      child: ExpensePieChart(),
     );
   }
 }

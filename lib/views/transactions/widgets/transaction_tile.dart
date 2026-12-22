@@ -11,6 +11,7 @@ import '../../../models/transaction_model.dart';
 import '../../../models/wallet_model.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/category_provider.dart';
+import '../../../widgets/category_badge.dart';
 
 class TransactionTile extends ConsumerWidget {
   const TransactionTile({
@@ -59,92 +60,82 @@ class TransactionTile extends ConsumerWidget {
       if (wallet != null) wallet.name,
       if (timeStr.isNotEmpty) timeStr,
     ].join(' · ');
-    final tileContent = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
-      child: Material(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(17),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 13),
-            child: Row(
-              children: [
-                Container(
-                  width: 43,
-                  height: 43,
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: .13),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(icon, color: color, size: 21),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        transaction.title.isNotEmpty
-                            ? transaction.title
-                            : category?.name ?? 'Transaction',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                        ),
+    final tileContent = Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          child: Row(
+            children: [
+              CategoryBadge(color: color, icon: icon),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      transaction.title.isNotEmpty
+                          ? transaction.title
+                          : category?.name ?? 'Transaction',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -.25,
                       ),
-                      const SizedBox(height: 3),
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              subtitle,
-                              style: Theme.of(context).textTheme.bodySmall,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          if (transaction.note?.trim().isNotEmpty == true) ...[
-                            const SizedBox(width: 3),
-                            Icon(
-                              Icons.notes_rounded,
+                    ),
+                    const SizedBox(height: 3),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            subtitle,
+                            style: TextStyle(
+                              fontSize: 12.5,
                               color: scheme.onSurfaceVariant,
-                              size: 14,
                             ),
-                          ],
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (transaction.note?.trim().isNotEmpty == true) ...[
+                          const SizedBox(width: 4),
+                          Icon(
+                            Icons.notes_rounded,
+                            color: scheme.onSurfaceVariant,
+                            size: 14,
+                          ),
                         ],
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: MediaQuery.sizeOf(context).width * .34,
-                  ),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      hideAmount
-                          ? '••••'
-                          : '${income ? "+" : "-"}${Formatters.dashboardCurrency(transaction.amount, symbol: symbol)}',
-                      style: TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w800,
-                        color: income
-                            ? (dark
-                                  ? const Color(0xff70e9c6)
-                                  : const Color(0xff007856))
-                            : scheme.onSurface,
-                      ),
+              ),
+              const SizedBox(width: 9),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: MediaQuery.sizeOf(context).width * .36,
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    hideAmount
+                        ? '••••'
+                        : '${income ? "+" : "-"}${Formatters.dashboardCurrency(transaction.amount, symbol: symbol)}',
+                    style: TextStyle(
+                      fontSize: 15.5,
+                      letterSpacing: -.3,
+                      fontWeight: FontWeight.w600,
+                      color: income && !hideAmount
+                          ? (dark ? const Color(0xff71dcac) : scheme.primary)
+                          : scheme.onSurface,
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

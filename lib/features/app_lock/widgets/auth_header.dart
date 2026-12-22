@@ -47,13 +47,13 @@ class AuthHeader extends ConsumerWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(26),
-              child: Image.asset(
-                'assets/lock_icon.png',
-                width: 104,
-                height: 104,
-                fit: BoxFit.cover,
+            CircleAvatar(
+              radius: 32,
+              backgroundColor: colors.primaryContainer,
+              child: Icon(
+                Icons.lock_outline_rounded,
+                color: colors.primary,
+                size: 30,
                 semanticLabel: 'App lock',
               ),
             ),

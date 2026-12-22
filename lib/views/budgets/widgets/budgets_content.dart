@@ -1,4 +1,3 @@
-import '../../../widgets/expensee_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -23,7 +22,7 @@ class BudgetsContent extends ConsumerWidget {
       onRefresh: () => _refresh(ref, selectedMonth),
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 110),
         children: [
           // Month Navigator (< Month Year >)
           const BudgetsMonthSelector(),
@@ -57,10 +56,19 @@ class BudgetsContent extends ConsumerWidget {
                       totalBudget: totalBudget,
                       totalSpent: totalSpent,
                     ),
+                    const Divider(),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Category limits',
+                      style: Theme.of(
+                        context,
+                      ).textTheme.titleMedium?.copyWith(fontSize: 18),
+                    ),
+                    const SizedBox(height: 6),
                     ...items.map(
                       (item) => Padding(
                         key: ValueKey(item.budget.id),
-                        padding: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.only(bottom: 4),
                         child: BudgetProgressTile(
                           key: ValueKey('tile_${item.budget.id}'),
                           progress: item,
@@ -104,9 +112,10 @@ class BudgetsEmptyState extends ConsumerWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const SizedBox.square(
-              dimension: 164,
-              child: OrbitArt(MoneyScene.goal),
+            Icon(
+              Icons.savings_outlined,
+              size: 50,
+              color: theme.colorScheme.primary,
             ),
             const SizedBox(height: 16),
             Text(

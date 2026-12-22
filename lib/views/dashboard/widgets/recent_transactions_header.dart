@@ -2,22 +2,36 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../dashboard_ui_providers.dart';
+import '../../app_shell/app_shell_providers.dart';
 
-class RecentTransactionsHeader extends StatelessWidget {
+class RecentTransactionsHeader extends ConsumerWidget {
   const RecentTransactionsHeader({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Expanded(
           child: Text(
             'Recent activity',
-            style: Theme.of(context).textTheme.titleMedium,
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontSize: 18),
           ),
         ),
         const RecentTransactionFilter(),
+        TextButton(
+          onPressed: () {
+            ref.read(appShellVisitedIndexesProvider.notifier).addIndex(1);
+            ref.read(appShellNavigationIndexProvider.notifier).setIndex(1);
+          },
+          style: TextButton.styleFrom(
+            padding: EdgeInsets.zero,
+            minimumSize: const Size(48, 48),
+          ),
+          child: const Text('See all'),
+        ),
       ],
     );
   }
@@ -33,7 +47,8 @@ class RecentTransactionFilter extends ConsumerWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(selected, style: Theme.of(context).textTheme.bodySmall),
+        if (selected != 'All')
+          Text(selected, style: Theme.of(context).textTheme.bodySmall),
         PopupMenuButton<String>(
           tooltip: 'Filter recent transactions',
           icon: const Icon(Icons.filter_list),

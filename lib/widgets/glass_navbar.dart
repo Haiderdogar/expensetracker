@@ -29,8 +29,13 @@ class GlassNavbar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return ColoredBox(
-      color: Theme.of(context).scaffoldBackgroundColor,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Theme.of(context).scaffoldBackgroundColor,
+        border: Border(
+          top: BorderSide(color: scheme.outlineVariant, width: .8),
+        ),
+      ),
       child: SafeArea(
         top: false,
         child: Padding(
@@ -40,18 +45,6 @@ class GlassNavbar extends StatelessWidget {
             key: const ValueKey('glass-navbar-surface'),
             constraints: const BoxConstraints(
               minHeight: AppShellNavigationMetrics.bottomNavigationBarHeight,
-            ),
-            decoration: BoxDecoration(
-              color: scheme.surface,
-              borderRadius: BorderRadius.circular(23),
-              border: Border.all(color: scheme.outlineVariant),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x0f1a2b71),
-                  blurRadius: 20,
-                  offset: Offset(0, -3),
-                ),
-              ],
             ),
             child: Row(
               children: [
@@ -101,19 +94,13 @@ class _Destination extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              AnimatedContainer(
-                duration: motionTime(context, 230),
-                curve: Curves.easeOutCubic,
-                width: selected ? 42 : 26,
-                height: 25,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: selected ? .12 : 0),
-                  borderRadius: BorderRadius.circular(14),
-                ),
+              AnimatedScale(
+                scale: selected ? 1.06 : 1,
+                duration: motionTime(context, 180),
                 child: Icon(
                   selected ? item.activeIcon : item.icon,
                   color: color,
-                  size: 20,
+                  size: 23,
                 ),
               ),
               const SizedBox(height: 3),
@@ -122,7 +109,7 @@ class _Destination extends StatelessWidget {
                 child: Text(
                   item.label,
                   style: TextStyle(
-                    fontSize: 10.5,
+                    fontSize: 11,
                     height: 1.25,
                     color: color,
                     fontWeight: selected ? FontWeight.w800 : FontWeight.w600,

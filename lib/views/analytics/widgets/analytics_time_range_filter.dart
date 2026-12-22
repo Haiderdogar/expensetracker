@@ -19,27 +19,59 @@ class AnalyticsTimeRangeFilter extends StatelessWidget {
       ('90 days', 'quarter'),
       ('Custom', 'custom'),
     ];
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: ranges
-            .map(
-              (range) => Padding(
-                padding: const EdgeInsets.only(right: 5),
-                child: ChoiceChip(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 8,
+    final c = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: c.outlineVariant)),
+      ),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final tileWidth = box.maxWidth / 5;
+          final minWidth = MediaQuery.textScalerOf(context).scale(65);
+          return SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final range in ranges)
+                  Semantics(
+                    selected: range.$2 == selected,
+                    button: true,
+                    child: InkWell(
+                      onTap: () => onChanged(range.$2),
+                      child: Container(
+                        width: tileWidth > minWidth ? tileWidth : minWidth,
+                        alignment: Alignment.center,
+                        constraints: const BoxConstraints(minHeight: 46),
+                        decoration: BoxDecoration(
+                          border: Border(
+                            bottom: BorderSide(
+                              width: 2.2,
+                              color: range.$2 == selected
+                                  ? c.primary
+                                  : Colors.transparent,
+                            ),
+                          ),
+                        ),
+                        child: Text(
+                          range.$1,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            letterSpacing: -.2,
+                            fontWeight: range.$2 == selected
+                                ? FontWeight.w600
+                                : FontWeight.w500,
+                            color: range.$2 == selected
+                                ? c.primary
+                                : c.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
-                  labelPadding: const EdgeInsets.symmetric(horizontal: 3),
-                  showCheckmark: false,
-                  label: Text(range.$1),
-                  selected: selected == range.$2,
-                  onSelected: (_) => onChanged(range.$2),
-                ),
-              ),
-            )
-            .toList(),
+              ],
+            ),
+          );
+        },
       ),
     );
   }

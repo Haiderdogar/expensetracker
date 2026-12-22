@@ -5,7 +5,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../features/wallet_currency/providers/wallet_provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/transaction_provider.dart';
-import '../../../widgets/expensee_motion.dart';
+import '../../../widgets/financial_summary.dart';
 import '../../../widgets/shimmer_loader.dart';
 import '../dashboard_ui_providers.dart';
 import 'dashboard_stat_chip.dart';
@@ -29,120 +29,62 @@ class DashboardSummaryCard extends ConsumerWidget {
         ? '—'
         : Formatters.dashboardCurrency(value.requireValue, symbol: symbol);
     final month = DateFormat.MMM().format(DateTime.now());
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(26),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xff172eac), Color(0xff3452ed), Color(0xff6f68fd)],
-        ),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x312d48cb),
-            blurRadius: 23,
-            offset: Offset(0, 9),
-          ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(19, 4, 15, 18),
-        child: Column(
+    final c = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              '$wallet balance',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Color(0xffe5eaff),
-                                fontWeight: FontWeight.w600,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: hidden ? 'Show amounts' : 'Hide amounts',
-                            icon: Icon(
-                              hidden
-                                  ? Icons.visibility_off_outlined
-                                  : Icons.visibility_outlined,
-                              color: Colors.white,
-                              size: 19,
-                            ),
-                            onPressed: () => ref
-                                .read(dashboardBalanceHiddenProvider.notifier)
-                                .toggle(),
-                          ),
-                        ],
-                      ),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          amount(balance),
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 32,
-                            letterSpacing: -1.25,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                    ],
-                  ),
+            Flexible(
+              child: Text(
+                '$wallet balance',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: c.onSurfaceVariant,
                 ),
-                SizedBox.square(
-                  dimension: (MediaQuery.sizeOf(context).width * .32).clamp(
-                    84.0,
-                    132.0,
-                  ),
-                  child: const OrbitArt(MoneyScene.wallet, inverse: true),
-                ),
-              ],
+              ),
             ),
-            const SizedBox(height: 4),
-            Container(
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: .13),
-                borderRadius: BorderRadius.circular(17),
+            IconButton(
+              tooltip: hidden ? 'Show amounts' : 'Hide amounts',
+              icon: Icon(
+                hidden
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
+                color: c.onSurfaceVariant,
+                size: 19,
               ),
-              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
-              child: Row(
-                children: [
-                  DashboardStatChip(
-                    label: '$month income',
-                    value: amount(income),
-                    color: const Color(0xff7dffda),
-                    icon: Icons.south_west_rounded,
-                  ),
-                  Container(
-                    width: 1,
-                    height: 34,
-                    color: Colors.white24,
-                    margin: const EdgeInsets.symmetric(horizontal: 12),
-                  ),
-                  DashboardStatChip(
-                    label: '$month spent',
-                    value: amount(spending),
-                    color: const Color(0xffffcfab),
-                    icon: Icons.north_east_rounded,
-                  ),
-                ],
-              ),
+              onPressed: () =>
+                  ref.read(dashboardBalanceHiddenProvider.notifier).toggle(),
             ),
           ],
         ),
-      ),
+        MoneyHeading(
+          symbol: symbol,
+          amount: balance.value,
+          hidden: hidden,
+          size: 44,
+        ),
+        const SizedBox(height: 24),
+        Row(
+          children: [
+            DashboardStatChip(
+              label: '$month income',
+              value: amount(income),
+              income: true,
+            ),
+            const SizedBox(width: 16),
+            DashboardStatChip(
+              label: '$month spent',
+              value: amount(spending),
+              income: false,
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+      ],
     );
   }
 }

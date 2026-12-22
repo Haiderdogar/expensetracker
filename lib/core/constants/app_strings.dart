@@ -13,7 +13,7 @@ abstract final class AppStrings {
   static const String income = 'Income';
   static const String expense = 'Expense';
   static const String recentTransactions = 'Recent Transactions';
-  static const String addTransaction = 'Add Transaction';
+  static const String addTransaction = 'Add transaction';
   static const String editTransaction = 'Edit Transaction';
   static const String noTransactions = 'No transactions yet';
   static const String searchTransactions = 'Search transactions...';

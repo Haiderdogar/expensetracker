@@ -36,7 +36,7 @@ class SpendingBarChart extends ConsumerWidget {
           runSpacing: 4,
           children: [
             Text(
-              'Spending Trend',
+              'Cash flow',
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.bold,
               ),
